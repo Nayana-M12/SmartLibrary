@@ -1,0 +1,46 @@
+"""Book records for the Smart Library.
+
+Each book stores its basic details and the IDs of its category and physical
+library location so the database can connect those records.
+"""
+
+from typing import Optional
+
+from sqlalchemy import ForeignKey, Integer, String
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.database import Base
+
+
+# Define the database structure used to keep track of library books.
+class Book(Base):
+    __tablename__ = "books"
+
+    # MySQL assigns the next integer ID when a book is added.
+    id: Mapped[int] = mapped_column(
+        Integer, primary_key=True, autoincrement=True
+    )
+
+    # Store the book's required title and author.
+    title: Mapped[str] = mapped_column(String(255), nullable=False)
+    author: Mapped[str] = mapped_column(String(255), nullable=False)
+
+    # ISBN is optional, but when provided it must be unique.
+    isbn: Mapped[Optional[str]] = mapped_column(
+        String(20), nullable=True, unique=True
+    )
+
+    # A book may not have an edition recorded.
+    edition: Mapped[Optional[str]] = mapped_column(
+        String(50), nullable=True
+    )
+
+    # Link this book to a category using the category's integer primary key.
+    category_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("categories.id"), nullable=False
+    )
+
+    # Link to the physical location's integer ID, not its readable location_id.
+    library_location_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("library_locations.id"), nullable=False
+    )
