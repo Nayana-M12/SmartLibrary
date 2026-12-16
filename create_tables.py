@@ -9,6 +9,7 @@ from app.models.category import Category
 from app.models.book import Book
 from app.models.book_copy import BookCopy
 from app.models.book_issue import BookIssue
+from app.models.book_request import BookRequest
 from app.models.library_rule import LibraryRule
 
 # Create all registered tables that do not already exist.

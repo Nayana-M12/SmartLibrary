@@ -868,13 +868,70 @@ API; this document does not prescribe them.
   `renewal_count`. Student ID comes from the JWT. The source does not reject
   overdue renewals.
 
+## I. Book Reservation APIs
+
+`BookRequestResponse` fields are `id`, `book_id`, `student_id`,
+`student_name`, `department`, `book_title`, `isbn`, `request_date`, `note`,
+and `status`. Request statuses are `Pending`, `Approved`, `Rejected`, and
+`Cancelled`.
+
+### `POST /book-requests/` — Create a reservation request
+
+- **Authentication:** Yes. **Role:** Authenticated account.
+- **Request body:** Required: `book_id` (integer > 0). Optional: `note`
+  (string, maximum 500 characters). Extra fields are forbidden.
+- **Path/query parameters:** None.
+- **Success:** `201 Created`, `BookRequestResponse`.
+- **Important errors:** `401` invalid/missing token; `404` book not found;
+  `409` a pending request for the same book already exists; `422` invalid
+  body; `500` database error.
+- **Frontend note:** The student ID is derived from the JWT. A request is a
+  reservation for staff review; approval does not automatically issue a copy.
+
+### `GET /book-requests/my` — List the authenticated account's requests
+
+- **Authentication:** Yes. **Role:** Authenticated account.
+- **Request body / parameters:** None.
+- **Success:** `200 OK`, array of `BookRequestResponse`, newest first.
+- **Important errors:** `401` invalid/missing token; `500` database error.
+
+### `GET /book-requests/` — List all reservation requests
+
+- **Authentication:** Yes. **Role:** Librarian.
+- **Request body / parameters:** None.
+- **Success:** `200 OK`, array of `BookRequestResponse`, newest first.
+- **Important errors:** `401` invalid/missing token; `403` not a librarian;
+  `500` database error.
+
+### `PATCH /book-requests/{request_id}/status` — Review a request
+
+- **Authentication:** Yes. **Role:** Librarian.
+- **Path parameters:** `request_id` (integer).
+- **Request body:** Required: `status`, either `"Approved"` or `"Rejected"`.
+  Extra fields are forbidden.
+- **Success:** `200 OK`, updated `BookRequestResponse`.
+- **Important errors:** `401`/`403`; `404` request not found; `409` request is
+  no longer pending; `422` invalid body or ID; `500` database error.
+
+### `DELETE /book-requests/{request_id}` — Cancel a pending request
+
+- **Authentication:** Yes. **Role:** Authenticated account; only the request
+  owner can cancel it.
+- **Path parameters:** `request_id` (integer).
+- **Request body / query parameters:** None.
+- **Success:** `204 No Content`; the request is retained with `Cancelled`
+  status for audit history.
+- **Important errors:** `401` invalid/missing token; `404` request not found
+  or belongs to another account; `409` request is no longer pending;
+  `422` invalid ID; `500` database error.
+
 ## Frontend integration guide
 
 1. Configure the backend base URL, for example `https://<backend-host>`.
    Append the paths above directly; there is no `/api` prefix in the source.
 2. Register with `POST /auth/register` or log in with `POST /auth/login`.
-3. Keep the `access_token` returned by login in the frontend’s protected
-   session storage strategy. Do not put credentials in logs or source code.
+3. Keep the returned `access_token` in the frontend's token storage and do not
+   put credentials in logs or source code.
 4. For protected APIs, send:
 
    ```http
@@ -884,13 +941,16 @@ API; this document does not prescribe them.
 5. Handle `401` by asking the user to authenticate again and `403` as an
    insufficient-role response. Handle `422` as request validation feedback.
 6. Do not send `student_id` when issuing, returning, renewing, or listing “my”
-   issues. The backend derives the account identity from the JWT.
-7. QR endpoints return PNG image bytes rather than JSON; display or download
+   issues or reservation requests. The backend derives the account identity
+   from the JWT.
+7. Reservation approval changes request status only; issuing a copy remains a
+   separate circulation action.
+8. QR endpoints return PNG image bytes rather than JSON; display or download
    the response as an image.
 
 ## Endpoint count
 
-This document covers **38 application route handlers**: 1 root health route
-and 37 router routes, plus **4 FastAPI-generated documentation routes**
-(`/openapi.json`, `/docs`, `/redoc`, and `/docs/oauth2-redirect`), for **42
+This document covers **43 application route handlers**: 1 root health route
+and 42 router routes, plus **4 FastAPI-generated documentation routes**
+(`/openapi.json`, `/docs`, `/redoc`, and `/docs/oauth2-redirect`), for **47
 documented endpoints total**.

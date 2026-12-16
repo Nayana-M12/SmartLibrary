@@ -1,0 +1,232 @@
+import { FLOOR_DEFINITIONS, SHELF_LEVELS } from './floorLayouts';
+
+/**
+ * Euclidean distance weight between two walkable graph nodes.
+ */
+function edgeDistance(a, b) {
+  return Math.hypot(b.x - a.x, b.y - a.y);
+}
+
+function segmentIntersectsObstacleInterior(a, b, obstacle) {
+  let tMin = 0;
+  let tMax = 1;
+  const axes = [
+    { start: a.x, delta: b.x - a.x, min: obstacle.x, max: obstacle.x + obstacle.w },
+    { start: a.y, delta: b.y - a.y, min: obstacle.y, max: obstacle.y + obstacle.h },
+  ];
+
+  for (const axis of axes) {
+    if (axis.delta === 0) {
+      if (axis.start <= axis.min || axis.start >= axis.max) return false;
+      continue;
+    }
+
+    let entry = (axis.min - axis.start) / axis.delta;
+    let exit = (axis.max - axis.start) / axis.delta;
+    if (entry > exit) [entry, exit] = [exit, entry];
+    tMin = Math.max(tMin, entry);
+    tMax = Math.min(tMax, exit);
+    if (tMin >= tMax) return false;
+  }
+
+  return tMax > 0 && tMin < 1;
+}
+
+/**
+ * Builds an adjacency list with weighted walkable edges for a floor graph.
+ */
+function buildAdjacencyList(graph) {
+  const adj = {};
+  for (const nodeId of Object.keys(graph.nodes)) {
+    adj[nodeId] = [];
+  }
+
+  for (const [fromId, toId] of graph.edges) {
+    const a = graph.nodes[fromId];
+    const b = graph.nodes[toId];
+    if (!a || !b) continue;
+    const intersectsObstacle = (graph.obstacles || []).some((obstacle) =>
+      segmentIntersectsObstacleInterior(a, b, obstacle),
+    );
+    if (intersectsObstacle) continue;
+    const weight = edgeDistance(a, b);
+    adj[fromId].push({ id: toId, weight });
+    adj[toId].push({ id: fromId, weight });
+  }
+
+  return adj;
+}
+
+/**
+ * A* shortest-path algorithm across walkable corridor/aisle nodes.
+ * Uses Euclidean distance to the goal node as an admissible heuristic.
+ */
+export function findShortestPathAStar(graph, startId, goalId) {
+  if (!graph?.nodes?.[startId] || !graph?.nodes?.[goalId]) {
+    return null;
+  }
+
+  const adj = buildAdjacencyList(graph);
+  const goalNode = graph.nodes[goalId];
+
+  const openSet = new Set([startId]);
+  const cameFrom = {};
+  const gScore = { [startId]: 0 };
+  const fScore = {
+    [startId]: edgeDistance(graph.nodes[startId], goalNode),
+  };
+
+  while (openSet.size > 0) {
+    let current = null;
+    let lowestF = Infinity;
+
+    for (const candidate of openSet) {
+      const score = fScore[candidate] ?? Infinity;
+      if (score < lowestF) {
+        lowestF = score;
+        current = candidate;
+      }
+    }
+
+    if (current === goalId) {
+      const nodePath = [];
+      let trace = current;
+      while (trace) {
+        nodePath.unshift(graph.nodes[trace]);
+        trace = cameFrom[trace];
+      }
+      return {
+        nodes: nodePath,
+        totalDistance: Math.round(gScore[goalId]),
+      };
+    }
+
+    openSet.delete(current);
+
+    for (const neighbor of adj[current] || []) {
+      const tentativeG = (gScore[current] ?? Infinity) + neighbor.weight;
+      if (tentativeG < (gScore[neighbor.id] ?? Infinity)) {
+        cameFrom[neighbor.id] = current;
+        gScore[neighbor.id] = tentativeG;
+        fScore[neighbor.id] =
+          tentativeG + edgeDistance(graph.nodes[neighbor.id], goalNode);
+        openSet.add(neighbor.id);
+      }
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Normalizes floor identifiers coming from book records
+ * (e.g., "Ground Floor", "ground", "Floor 0", "First Floor", "1", "Second Floor", "2").
+ */
+export function normalizeFloorId(rawFloor) {
+  if (!rawFloor) return null;
+  const val = String(rawFloor).trim().toLowerCase();
+  if (val === 'ground' || val.includes('ground') || val === '0' || val === 'g') {
+    return 'ground';
+  }
+  if (val === 'first' || val.includes('first') || val === '1' || val === 'f1') {
+    return 'first';
+  }
+  if (val === 'second' || val.includes('second') || val === '2' || val === 'f2') {
+    return 'second';
+  }
+  return FLOOR_DEFINITIONS[val] ? val : null;
+}
+
+/**
+ * Resolves a rack record on a given floor from either full ID ("G-R3") or shorthand ("R3").
+ */
+export function resolveRackOnFloor(floorId, rawRack) {
+  const floor = FLOOR_DEFINITIONS[floorId];
+  if (!floor || !rawRack) return null;
+  const target = String(rawRack).trim().toUpperCase();
+  return (
+    floor.racks.find(
+      (r) => r.id.toUpperCase() === target || r.code.toUpperCase() === target,
+    ) || null
+  );
+}
+
+/**
+ * Normalizes shelf identifier (e.g., "S2" or "2").
+ */
+export function normalizeShelfId(rawShelf) {
+  if (!rawShelf) return null;
+  const val = String(rawShelf).trim().toUpperCase();
+  if (/^S[1-4]$/.test(val)) return val;
+  if (/^[1-4]$/.test(val)) return `S${val}`;
+  return val;
+}
+
+/**
+ * Computes full graph-based navigation from the library Entrance
+ * (including multi-floor stairs/elevator transition when needed) to a destination rack.
+ */
+export function computeGraphNavigation(rawFloor, rawRack, rawShelf) {
+  const floorId = normalizeFloorId(rawFloor);
+  if (!floorId) return null;
+
+  const floor = FLOOR_DEFINITIONS[floorId];
+  const rack = resolveRackOnFloor(floorId, rawRack);
+  if (!rack) return null;
+
+  const shelfId = normalizeShelfId(rawShelf);
+  const graph = { ...floor.graph, obstacles: floor.racks };
+  const pathResult = findShortestPathAStar(
+    graph,
+    graph.startNodeId,
+    rack.accessNode,
+  );
+
+  if (!pathResult) return null;
+
+  const namedWaypoints = pathResult.nodes
+    .map((n) => n.label)
+    .filter(Boolean);
+
+  const routeBreadcrumbs =
+    floorId === 'ground'
+      ? namedWaypoints
+      : ['Main Entrance (Ground Floor)', ...namedWaypoints];
+
+  const steps = [];
+  if (floorId === 'ground') {
+    steps.push('Start at the Ground Floor Main Entrance.');
+    steps.push('Walk straight ahead into the Main Aisle.');
+  } else {
+    steps.push('Start at the Ground Floor Main Entrance.');
+    steps.push(
+      `Walk along the Main Aisle to the Stairs & Lift hub and proceed up to the ${floor.name}.`,
+    );
+    steps.push(
+      `Exit the ${floor.name} Stairs & Lift hub onto the ${floor.name} Main Aisle.`,
+    );
+  }
+
+  steps.push(
+    `Follow the shortest walkable corridor path into ${rack.aisleName}.`,
+  );
+  steps.push(`Stop at ${rack.label} (${rack.side}).`);
+
+  if (shelfId) {
+    const shelfMeta = SHELF_LEVELS.find((s) => s.id === shelfId);
+    steps.push(
+      `Locate ${shelfMeta ? shelfMeta.label : `Shelf ${shelfId}`} on ${rack.label}.`,
+    );
+  }
+
+  return {
+    floor,
+    rack,
+    shelfId,
+    isMultiFloor: floorId !== 'ground',
+    points: pathResult.nodes,
+    totalDistance: pathResult.totalDistance,
+    routeBreadcrumbs,
+    steps,
+  };
+}

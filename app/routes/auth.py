@@ -1,7 +1,9 @@
 """Authentication endpoints for the Smart Library API."""
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from pydantic import BaseModel
+from typing import Literal
+
+from pydantic import BaseModel, Field
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
@@ -16,10 +18,11 @@ router = APIRouter(prefix="/auth", tags=["authentication"])
 
 
 class RegisterRequest(BaseModel):
-    name: str
-    email: str
-    department: str
-    password: str
+    name: str = Field(min_length=2, max_length=100)
+    email: str = Field(min_length=5, max_length=255)
+    department: str = Field(min_length=2, max_length=100)
+    password: str = Field(min_length=8, max_length=255)
+    role: Literal["student", "librarian"] = "student"
 
 
 class LoginRequest(BaseModel):
@@ -36,20 +39,28 @@ def register(
     registration: RegisterRequest,
     db: Session = Depends(get_db),
 ) -> Student:
+    normalized_email = registration.email.strip().lower()
+    if "@" not in normalized_email or "." not in normalized_email.rsplit("@", 1)[-1]:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Enter a valid email address.",
+        )
+
     existing_student = (
-        db.query(Student).filter(Student.email == registration.email).first()
+        db.query(Student).filter(Student.email == normalized_email).first()
     )
     if existing_student is not None:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="A student with this email already exists.",
+            detail="An account with this email already exists.",
         )
 
     student = Student(
-        name=registration.name,
-        email=registration.email,
-        department=registration.department,
+        name=registration.name.strip(),
+        email=normalized_email,
+        department=registration.department.strip(),
         password_hash=hash_password(registration.password),
+        role=registration.role,
     )
     db.add(student)
 
@@ -77,7 +88,8 @@ def login(
     credentials: LoginRequest,
     db: Session = Depends(get_db),
 ) -> dict[str, str]:
-    student = db.query(Student).filter(Student.email == credentials.email).first()
+    normalized_email = credentials.email.strip().lower()
+    student = db.query(Student).filter(Student.email == normalized_email).first()
     if student is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

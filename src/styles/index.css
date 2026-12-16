@@ -1,0 +1,259 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    color-scheme: dark;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+      sans-serif;
+  }
+
+  :root[data-theme='light'] {
+    color-scheme: light;
+  }
+
+  body {
+    background-color: #050816;
+    color: #f1f5f9;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+
+/* Subtle ambient dark glassmorphism background */
+.bg-glass-canvas {
+  background-color: #050816;
+  background-image:
+    radial-gradient(circle at 12% 10%, rgba(6, 182, 212, 0.13), transparent 36%),
+    radial-gradient(circle at 88% 14%, rgba(139, 92, 246, 0.11), transparent 34%),
+    radial-gradient(circle at 50% 88%, rgba(20, 184, 166, 0.08), transparent 42%);
+}
+
+/* Reusable translucent dark glass panel surface */
+.glass-panel {
+  background: rgba(15, 23, 42, 0.62);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow:
+    0 12px 36px -8px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.navigation-route {
+  animation: navigation-route-flow 900ms linear infinite;
+}
+
+@keyframes navigation-route-flow {
+  to {
+    stroke-dashoffset: -15;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .navigation-route {
+    animation: none;
+  }
+}
+
+/* Subtle custom scrollbars for dark glass surfaces */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(15, 23, 42, 0.4);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.25);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(34, 211, 238, 0.45);
+}
+
+:root[data-theme='light'] body {
+  background-color: #f1f5f9;
+  color: #0f172a;
+}
+
+:root[data-theme='light'] .bg-glass-canvas {
+  background-color: #f1f5f9;
+  background-image:
+    radial-gradient(circle at 12% 10%, rgba(6, 182, 212, 0.08), transparent 36%),
+    radial-gradient(circle at 88% 14%, rgba(139, 92, 246, 0.06), transparent 34%),
+    radial-gradient(circle at 50% 88%, rgba(20, 184, 166, 0.05), transparent 42%);
+}
+
+:root[data-theme='light'] .glass-panel {
+  background: rgba(255, 255, 255, 0.82);
+  border-color: rgba(148, 163, 184, 0.28);
+  box-shadow:
+    0 12px 36px -8px rgba(15, 23, 42, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+:root[data-theme='light'] [class~='bg-slate-950'],
+:root[data-theme='light'] [class~='bg-slate-950/50'],
+:root[data-theme='light'] [class~='bg-slate-950/55'],
+:root[data-theme='light'] [class~='bg-slate-950/60'],
+:root[data-theme='light'] [class~='bg-slate-950/70'],
+:root[data-theme='light'] [class~='bg-slate-950/75'],
+:root[data-theme='light'] [class~='bg-slate-950/80'] {
+  background-color: rgba(248, 250, 252, 0.92);
+}
+
+:root[data-theme='light'] [class~='bg-slate-900'],
+:root[data-theme='light'] [class~='bg-slate-900/40'],
+:root[data-theme='light'] [class~='bg-slate-900/60'],
+:root[data-theme='light'] [class~='bg-slate-900/70'],
+:root[data-theme='light'] [class~='bg-slate-900/80'],
+:root[data-theme='light'] [class~='bg-slate-900/90'],
+:root[data-theme='light'] [class~='bg-slate-900/95'] {
+  background-color: rgba(255, 255, 255, 0.94);
+}
+
+:root[data-theme='light'] [class~='bg-slate-800'],
+:root[data-theme='light'] [class~='bg-slate-800/80'] {
+  background-color: #e2e8f0;
+}
+
+:root[data-theme='light'] [class~='bg-white/5'],
+:root[data-theme='light'] [class~='bg-white/10'],
+:root[data-theme='light'] [class~='bg-white/[0.03]'],
+:root[data-theme='light'] [class~='bg-white/[0.04]'],
+:root[data-theme='light'] [class~='bg-white/[0.05]'],
+:root[data-theme='light'] [class~='bg-white/[0.06]'] {
+  background-color: rgba(226, 232, 240, 0.72);
+}
+
+:root[data-theme='light'] [class~='text-white'],
+:root[data-theme='light'] [class~='text-slate-100'] {
+  color: #0f172a;
+}
+
+:root[data-theme='light'] [class~='text-slate-200'] {
+  color: #1e293b;
+}
+
+:root[data-theme='light'] [class~='text-slate-300'] {
+  color: #334155;
+}
+
+:root[data-theme='light'] [class~='text-slate-400'] {
+  color: #64748b;
+}
+
+:root[data-theme='light'] [class~='text-slate-500'] {
+  color: #64748b;
+}
+
+:root[data-theme='light'] [class~='text-slate-600'] {
+  color: #475569;
+}
+
+:root[data-theme='light'] [class*='text-cyan-'] {
+  color: #0e7490;
+}
+
+:root[data-theme='light'] [class*='text-teal-'] {
+  color: #0f766e;
+}
+
+:root[data-theme='light'] [class*='text-violet-'],
+:root[data-theme='light'] [class*='text-purple-'] {
+  color: #6d28d9;
+}
+
+:root[data-theme='light'] [class*='text-blue-'],
+:root[data-theme='light'] [class*='text-indigo-'] {
+  color: #1d4ed8;
+}
+
+:root[data-theme='light'] [class*='text-amber-'],
+:root[data-theme='light'] [class*='text-orange-'] {
+  color: #92400e;
+}
+
+:root[data-theme='light'] [class*='text-emerald-'] {
+  color: #047857;
+}
+
+:root[data-theme='light'] [class*='text-rose-'],
+:root[data-theme='light'] [class*='text-red-'] {
+  color: #be123c;
+}
+
+:root[data-theme='light'] [class~='border-white/10'],
+:root[data-theme='light'] [class~='border-white/15'],
+:root[data-theme='light'] [class~='border-white/20'] {
+  border-color: rgba(100, 116, 139, 0.24);
+}
+
+:root[data-theme='light'] .floor-map-svg .floor-base {
+  fill: #f8fafc;
+}
+
+:root[data-theme='light'] .floor-map-viewport {
+  background-color: #e2e8f0;
+}
+
+:root[data-theme='light'] .floor-map-svg .floor-boundary {
+  stroke: #64748b;
+}
+
+:root[data-theme='light'] .floor-map-svg .floor-corridor {
+  fill: rgba(14, 116, 144, 0.07);
+  stroke: rgba(14, 116, 144, 0.18);
+}
+
+:root[data-theme='light'] .floor-map-svg .floor-corridor-label,
+:root[data-theme='light'] .floor-map-svg .floor-row-label {
+  fill: #64748b;
+}
+
+:root[data-theme='light'] .floor-map-svg .floor-zone-label-entrance {
+  fill: #047857;
+}
+
+:root[data-theme='light'] .floor-map-svg .floor-zone-label-desk {
+  fill: #1d4ed8;
+}
+
+:root[data-theme='light'] .floor-map-svg .floor-zone-label-reading {
+  fill: #6d28d9;
+}
+
+:root[data-theme='light'] .floor-map-svg .floor-zone-label-stairs {
+  fill: #0f766e;
+}
+
+:root[data-theme='light'] .floor-map-svg .floor-zone-sublabel {
+  fill: #475569;
+}
+
+:root[data-theme='light'] .floor-map-svg .floor-rack-frame:not(.floor-rack-selected) {
+  fill: #e2e8f0;
+  stroke: #64748b;
+}
+
+:root[data-theme='light'] .floor-map-svg .floor-rack-selected {
+  fill: #cffafe;
+  stroke: #0891b2;
+}
+
+:root[data-theme='light'] .floor-map-svg .floor-rack-inset,
+:root[data-theme='light'] .floor-map-svg .floor-shelf-cell:not(.floor-shelf-selected) {
+  stroke: rgba(71, 85, 105, 0.6);
+}
+
+:root[data-theme='light'] .floor-map-svg .floor-shelf-cell:not(.floor-shelf-selected) {
+  fill: #f8fafc;
+}
+
+:root[data-theme='light'] .floor-map-svg .floor-rack-label,
+:root[data-theme='light'] .floor-map-svg .floor-shelf-label:not(.floor-shelf-label-selected) {
+  fill: #334155;
+}
