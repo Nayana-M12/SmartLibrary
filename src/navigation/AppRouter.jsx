@@ -54,8 +54,6 @@ export function AppRouter() {
               portalBadge="Student Interface"
               portalRole="Student User"
               navItems={STUDENT_NAV_ITEMS}
-              switchPortalPath="/librarian/dashboard"
-              switchPortalLabel="Switch to Librarian Portal"
             />
           }
         >

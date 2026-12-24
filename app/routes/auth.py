@@ -30,6 +30,12 @@ class LoginRequest(BaseModel):
     password: str
 
 
+class UpdateProfileRequest(BaseModel):
+    name: str = Field(min_length=2, max_length=100)
+    email: str = Field(min_length=5, max_length=255)
+    department: str = Field(min_length=2, max_length=100)
+
+
 @router.post(
     "/register",
     response_model=StudentResponse,
@@ -117,4 +123,51 @@ def read_current_student(
     current_student: Student = Depends(get_current_student),
 ) -> Student:
     """Return the student authenticated by the request's Bearer token."""
+    return current_student
+
+
+@router.put("/me", response_model=StudentResponse)
+def update_current_student(
+    profile: UpdateProfileRequest,
+    current_student: Student = Depends(get_current_student),
+    db: Session = Depends(get_db),
+) -> Student:
+    normalized_email = profile.email.strip().lower()
+    if "@" not in normalized_email or "." not in normalized_email.rsplit("@", 1)[-1]:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Enter a valid email address.",
+        )
+
+    existing = (
+        db.query(Student)
+        .filter(Student.email == normalized_email, Student.student_id != current_student.student_id)
+        .first()
+    )
+    if existing is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="An account with this email already exists.",
+        )
+
+    current_student.name = profile.name.strip()
+    current_student.email = normalized_email
+    current_student.department = profile.department.strip()
+
+    try:
+        db.commit()
+        db.refresh(current_student)
+    except IntegrityError as error:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="An account with this email already exists.",
+        ) from error
+    except SQLAlchemyError as error:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Could not update your profile.",
+        ) from error
+
     return current_student

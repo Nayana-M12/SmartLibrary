@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { GraduationCap, ShieldCheck } from 'lucide-react';
 import { AuthLayout } from '../layouts/AuthLayout';
-import { FormField, Input } from '../components/ui/FormField';
+import { FormField, Input, PasswordInput } from '../components/ui/FormField';
 import { Button } from '../components/ui/Button';
 import { useToast } from '../components/ui/useToast';
 import { registerAccount, signIn } from '../utils/api';
@@ -39,7 +39,7 @@ export function RegisterPage({ role }) {
     if (form.department.trim().length < 2) {
       nextErrors.department = isStudent
         ? 'Enter your department.'
-        : 'Enter your department or staff section.';
+        : 'Enter the staff section you work in.';
     }
     if (form.password.length < 8) {
       nextErrors.password = 'Password must be at least 8 characters.';
@@ -103,14 +103,25 @@ export function RegisterPage({ role }) {
         <FormField label="Email" htmlFor="register-email" error={errors.email} required>
           <Input id="register-email" type="email" value={form.email} onChange={updateField('email')} placeholder={isStudent ? 'student@university.edu' : 'librarian@university.edu'} error={errors.email} />
         </FormField>
-        <FormField label={isStudent ? 'Department' : 'Department / Staff Section'} htmlFor="register-department" error={errors.department} required>
-          <Input id="register-department" value={form.department} onChange={updateField('department')} placeholder="Computer Science" error={errors.department} />
+        <FormField
+          label={isStudent ? 'Department' : 'Staff Section'}
+          htmlFor="register-department"
+          error={errors.department}
+          required
+        >
+          <Input
+            id="register-department"
+            value={form.department}
+            onChange={updateField('department')}
+            placeholder={isStudent ? 'Computer Science' : 'e.g. Circulation Desk'}
+            error={errors.department}
+          />
         </FormField>
         <FormField label="Password" htmlFor="register-password" error={errors.password} required>
-          <Input id="register-password" type="password" value={form.password} onChange={updateField('password')} placeholder="At least 8 characters" error={errors.password} />
+          <PasswordInput id="register-password" value={form.password} onChange={updateField('password')} placeholder="At least 8 characters" error={errors.password} />
         </FormField>
         <FormField label="Confirm Password" htmlFor="register-confirm-password" error={errors.confirmPassword} required>
-          <Input id="register-confirm-password" type="password" value={form.confirmPassword} onChange={updateField('confirmPassword')} placeholder="Re-enter your password" error={errors.confirmPassword} />
+          <PasswordInput id="register-confirm-password" value={form.confirmPassword} onChange={updateField('confirmPassword')} placeholder="Re-enter your password" error={errors.confirmPassword} />
         </FormField>
 
         <Button type="submit" variant={isStudent ? 'cyan' : 'violet'} size="lg" icon={Icon} className="w-full" disabled={submitting}>

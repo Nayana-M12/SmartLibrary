@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -23,7 +23,35 @@ export function Navbar({
   onOpenMobileSidebar,
 }) {
   const [notifOpen, setNotifOpen] = useState(false);
+  const notifRef = useRef(null);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    if (!notifOpen) return undefined;
+
+    const closeNotification = (event) => {
+      if (
+        event.type === 'keydown' &&
+        event.key !== 'Escape'
+      ) {
+        return;
+      }
+      if (
+        event.type === 'pointerdown' &&
+        notifRef.current?.contains(event.target)
+      ) {
+        return;
+      }
+      setNotifOpen(false);
+    };
+
+    document.addEventListener('pointerdown', closeNotification);
+    document.addEventListener('keydown', closeNotification);
+    return () => {
+      document.removeEventListener('pointerdown', closeNotification);
+      document.removeEventListener('keydown', closeNotification);
+    };
+  }, [notifOpen]);
 
   return (
     <header className="sticky top-0 z-30 flex min-h-16 items-center justify-between gap-4 border-b border-white/10 bg-slate-950/70 px-4 py-2.5 backdrop-blur-xl sm:px-6">
@@ -78,15 +106,17 @@ export function Navbar({
           API Connected
         </Badge>
 
-        <Link
-          to={switchPortalPath}
-          className="hidden rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-slate-200 transition-colors hover:border-cyan-400/35 hover:bg-white/10 hover:text-white md:inline-flex"
-        >
-          {switchPortalLabel}
-        </Link>
+        {switchPortalPath && switchPortalLabel && (
+          <Link
+            to={switchPortalPath}
+            className="hidden rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-slate-200 transition-colors hover:border-cyan-400/35 hover:bg-white/10 hover:text-white md:inline-flex"
+          >
+            {switchPortalLabel}
+          </Link>
+        )}
 
         {/* Notifications dropdown (empty state) */}
-        <div className="relative">
+        <div className="relative" ref={notifRef}>
           <button
             type="button"
             onClick={() => setNotifOpen((prev) => !prev)}
@@ -97,26 +127,20 @@ export function Navbar({
           </button>
 
           {notifOpen && (
-            <>
-              <div
-                className="fixed inset-0 z-30"
-                onClick={() => setNotifOpen(false)}
-              />
-              <div className="absolute right-0 z-40 mt-2 w-72 rounded-2xl border border-white/15 bg-slate-900/95 p-4 shadow-[0_16px_48px_rgba(0,0,0,0.75)] backdrop-blur-2xl">
-                <div className="flex items-center justify-between border-b border-white/10 pb-2.5">
-                  <span className="text-xs font-semibold text-white">
-                    Notifications
-                  </span>
-                  <span className="text-[11px] text-slate-400">
-                    Awaiting API
-                  </span>
-                </div>
-                <p className="py-6 text-center text-xs leading-relaxed text-slate-400">
-                  No notifications available. Alerts will appear once backend
-                  events are connected.
-                </p>
+            <div className="absolute right-0 z-40 mt-2 w-72 rounded-2xl border border-white/15 bg-slate-900/95 p-4 shadow-[0_16px_48px_rgba(0,0,0,0.75)] backdrop-blur-2xl">
+              <div className="flex items-center justify-between border-b border-white/10 pb-2.5">
+                <span className="text-xs font-semibold text-white">
+                  Notifications
+                </span>
+                <span className="text-[11px] text-slate-400">
+                  Awaiting API
+                </span>
               </div>
-            </>
+              <p className="py-6 text-center text-xs leading-relaxed text-slate-400">
+                No notifications available. Alerts will appear once backend
+                events are connected.
+              </p>
+            </div>
           )}
         </div>
 

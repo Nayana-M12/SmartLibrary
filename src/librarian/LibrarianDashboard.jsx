@@ -91,46 +91,57 @@ export function LibrarianDashboard() {
 
       {/* 5 Glass Metric Cards (no invented numbers) */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-        <StatCard
-          label="Total Books"
-          value={stats ? stats.books : '—'}
-          helper={statsError || (stats ? 'Live catalog records' : 'Loading catalog')}
-          icon={Library}
-          accent="cyan"
-        />
-        <StatCard
-          label="Available Books"
-          value={stats ? stats.availableCopies : '—'}
-          helper={statsError || (stats ? 'Available physical copies' : 'Loading copies')}
-          icon={BookCheck}
-          accent="teal"
-        />
-        <StatCard
-          label="Issued Books"
-          value={stats ? stats.issued : '—'}
-          helper={statsError || (stats ? 'Active circulation loans' : 'Loading loans')}
-          icon={BookOpenCheck}
-          accent="violet"
-        />
-        <StatCard
-          label="Pending Requests"
-          value={stats ? stats.pendingRequests : '—'}
-          helper={statsError || (stats ? 'Awaiting staff review' : 'Loading requests')}
-          icon={Clock}
-          accent="amber"
-        />
-        <StatCard
-          label="Overdue Books"
-          value={stats ? stats.overdue : '—'}
-          helper={statsError || (stats ? 'Active overdue loans' : 'Loading loans')}
-          icon={AlertTriangle}
-          accent="rose"
-        />
+        <Link to="/librarian/books" className="rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400">
+          <StatCard
+            label="Total Books"
+            value={stats ? stats.books : '—'}
+            helper={statsError || (stats ? 'Live catalog records' : 'Loading catalog')}
+            icon={Library}
+            accent="cyan"
+          />
+        </Link>
+        <Link to="/librarian/copies" className="rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400">
+          <StatCard
+            label="Available Books"
+            value={stats ? stats.availableCopies : '—'}
+            helper={statsError || (stats ? 'Available physical copies' : 'Loading copies')}
+            icon={BookCheck}
+            accent="teal"
+          />
+        </Link>
+        <Link to="/librarian/circulation" className="rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400">
+          <StatCard
+            label="Issued Books"
+            value={stats ? stats.issued : '—'}
+            helper={statsError || (stats ? 'Active circulation loans' : 'Loading loans')}
+            icon={BookOpenCheck}
+            accent="violet"
+          />
+        </Link>
+        <Link to="/librarian/requests" className="rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400">
+          <StatCard
+            label="Pending Requests"
+            value={stats ? stats.pendingRequests : '—'}
+            helper={statsError || (stats ? 'Awaiting staff review' : 'Loading requests')}
+            icon={Clock}
+            accent="amber"
+          />
+        </Link>
+        <Link to="/librarian/circulation" className="rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400">
+          <StatCard
+            label="Overdue Books"
+            value={stats ? stats.overdue : '—'}
+            helper={statsError || (stats ? 'Active overdue loans' : 'Loading loans')}
+            icon={AlertTriangle}
+            accent="rose"
+          />
+        </Link>
       </div>
 
       {/* Analytics Section with Subtle Empty Chart States */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <Card>
+        <Link to="/librarian/circulation" className="rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400">
+        <Card className="h-full transition-colors hover:border-cyan-400/30">
           <CardHeader
             title="Circulation Trends"
             subtitle="Daily issue and return volume across semesters"
@@ -164,8 +175,10 @@ export function LibrarianDashboard() {
             </div>
           </CardContent>
         </Card>
+        </Link>
 
-        <Card>
+        <Link to="/librarian/books" className="rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400">
+        <Card className="h-full transition-colors hover:border-cyan-400/30">
           <CardHeader
             title="Catalog Distribution by Category"
             subtitle="Holdings breakdown across academic departments"
@@ -196,6 +209,7 @@ export function LibrarianDashboard() {
             </div>
           </CardContent>
         </Card>
+        </Link>
       </div>
 
       {/* Recent Activity Section (Empty State) */}

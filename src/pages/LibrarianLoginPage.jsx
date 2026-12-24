@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Info, ShieldCheck } from 'lucide-react';
 import { AuthLayout } from '../layouts/AuthLayout';
-import { FormField, Input } from '../components/ui/FormField';
+import { FormField, Input, PasswordInput } from '../components/ui/FormField';
 import { Button } from '../components/ui/Button';
 import { useToast } from '../components/ui/useToast';
 import { signIn } from '../utils/api';
@@ -84,9 +84,8 @@ export function LibrarianLoginPage() {
           error={errors.password}
           required
         >
-          <Input
+          <PasswordInput
             id="staff-password"
-            type="password"
             value={form.password}
             onChange={(e) => {
               setForm((p) => ({ ...p, password: e.target.value }));

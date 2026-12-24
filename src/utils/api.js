@@ -115,3 +115,10 @@ export async function registerAccount({
     }),
   });
 }
+
+export async function updateProfile(profile) {
+  return apiRequest('/auth/me', {
+    method: 'PUT',
+    body: JSON.stringify(profile),
+  });
+}
