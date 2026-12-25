@@ -1,69 +1,243 @@
-# React + Vite
+# 📚 Smart Library Management System
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+A web-based library management platform designed to simplify library operations, improve book accessibility, and manage library resources efficiently.
 
-Currently, two official plugins are available:
+Built using **React.js, Vite, Python (FastAPI), and MySQL**, this project integrates a real-world library accession-register dataset containing **15,570 book records and 15,570 book copies**.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## 🚀 Project Overview
 
-## Run the application
+The Smart Library Management System provides a centralized platform for students and librarians to manage and access library resources.
 
-Before the first run, prepare the database tables. For an existing database,
-apply `migrations/002_create_book_requests.sql` once. For a new installation,
-create the tables with:
+It reduces manual library operations through digital book catalog management, real-time book search, borrowing and returning facilities, reservation management, and book-location tracking.
 
-```powershell
+## ✨ Key Features
+
+### 📖 Book Management
+- Search books by title, author, ISBN, and available metadata.
+- Manage books, categories, and individual book copies.
+- Track book availability.
+
+### 👨‍🎓 Student Management
+- Email and password authentication.
+- Role-based access for students and librarians.
+- View student profiles and borrowing history.
+
+### 🔄 Library Circulation
+- Borrow, renew, and return books.
+- Manage book reservation requests.
+- Librarian approval of reservation requests.
+- Circulation reporting.
+
+### 📍 Smart Book Location
+- Manage library locations.
+- Generate QR codes for book locations.
+- Track physical shelf assignments.
+
+### 📊 Real Dataset Integration
+- Import original library accession-register data.
+- Process ODS spreadsheet records using Python.
+- Preserve existing book details.
+- Use barcodes as book-copy accession numbers.
+
+## 📊 Dataset Information
+
+This project integrates an original library accession-register dataset.
+
+| Dataset Details | Information |
+|---|---|
+| Source file | All Accession Register Book Bank for CS Students.ods |
+| File format | ODS (OpenDocument Spreadsheet) |
+| Total imported book records | 15,570 |
+| Total imported book copies | 15,570 |
+| Import script | `import_dataset.py` |
+
+**Dataset Processing:**
+- Reads the original ODS spreadsheet.
+- Imports book information into MySQL.
+- Uses each barcode as a book-copy accession number.
+- Preserves existing book details.
+- Supports safe rerunning of the importer.
+- Assigns an unassigned location where floor, rack, and shelf details are unavailable.
+
+The original source dataset remains unchanged during importing.
+
+## 🛠️ Technologies Used
+
+| Technology | Purpose |
+|---|---|
+| React.js | Frontend development |
+| Vite | Frontend development server |
+| Python | Backend programming |
+| FastAPI | REST API development |
+| MySQL | Database management |
+| PyMySQL | Python-MySQL connectivity |
+| JavaScript | Frontend functionality |
+| Git & GitHub | Version control |
+
+## 📁 Project Structure
+
+```text
+SmartLibrary/
+│
+├── app/
+├── migrations/
+├── src/
+├── main.py
+├── create_tables.py
+├── import_dataset.py
+├── requirements.txt
+├── package.json
+├── index.html
+├── .env.example
+├── .gitignore
+└── README.md
+```
+
+The original ODS dataset is stored in the parent `dataset` directory.
+
+## ⚙️ Installation and Setup
+
+### 1. Clone the Repository
+
+```bash
+git clone YOUR_GITHUB_REPOSITORY_URL
+cd SmartLibrary
+```
+
+### 2. Install Python Dependencies
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+### 3. Configure MySQL Database
+
+Install MySQL Server and MySQL Workbench.
+
+Create the database:
+
+```sql
+CREATE DATABASE smart_library;
+```
+
+Configure your database credentials in the `.env` file using the project's expected environment variables.
+
+**Important:** Never upload your actual `.env` file or database password to GitHub.
+
+### 4. Create Database Tables
+
+For a new installation:
+
+```bash
 python create_tables.py
 ```
 
-To add the original accession-register fields to an existing database, apply
-`migrations/003_add_dataset_book_metadata.sql` once. Then import the ODS
-catalog (the source file remains unchanged):
+For an existing database, apply the required migrations once:
 
-```powershell
+```text
+migrations/002_create_book_requests.sql
+migrations/003_add_dataset_book_metadata.sql
+```
+
+### 5. Import the Library Dataset
+
+Place the original ODS file in the expected parent `dataset` directory.
+
+Run:
+
+```bash
 python import_dataset.py
 ```
 
-The importer reads `..\dataset\All Accession Register Book Bank for CS Students.ods`
-relative to this project, preserves existing book details, uses each barcode as
-a book-copy accession number, and can be safely rerun. Source rows do not
-contain structured floor/rack/shelf values, so imported books use an explicitly
-unassigned location until staff record a physical shelf assignment.
+The importer reads:
 
-Do not run `seed_sample_data.py` for the real catalog; it inserts demonstration
-records. Use the ODS importer above to load the original library records.
+```text
+../dataset/All Accession Register Book Bank for CS Students.ods
+```
 
-Start the FastAPI backend from this directory:
+Do not run `seed_sample_data.py` for the real catalog because it inserts demonstration records.
 
-```powershell
+### 6. Start the FastAPI Backend
+
+Open a terminal inside the project directory:
+
+```bash
 python -m uvicorn main:app --reload
 ```
 
-In another terminal, install frontend dependencies if needed and start Vite:
+Backend URL:
 
-```powershell
+http://127.0.0.1:8000
+
+API Documentation:
+
+http://127.0.0.1:8000/docs
+
+### 7. Start the React Frontend
+
+Open another terminal:
+
+Install dependencies:
+
+```bash
 npm install
+```
+
+Start the Vite development server:
+
+```bash
 npm run dev
 ```
 
-Vite proxies `/api` requests to `http://127.0.0.1:8000` by default. Set
-`API_PROXY_TARGET` when the backend runs at a different address. For a frontend
-deployment without the Vite development proxy, set `VITE_API_BASE_URL` to the
-deployed API base URL and configure the backend's comma-separated
-`SMART_LIBRARY_CORS_ORIGINS` allowlist with the frontend origin(s).
+Frontend URL:
 
-The connected flows include email/password sign-in with role validation, live
-catalog search, librarian book/category/copy/location management and
-circulation reporting, student profile and loan views, borrowing/renewal/return
-actions, persistent reservation requests with librarian approval, and
-book-location QR generation. Profile editing is unavailable because there is
-no profile-update endpoint.
+http://localhost:5173/
 
-## React Compiler
+## 🔗 API Configuration
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Vite proxies `/api` requests to:
 
-## Expanding the Oxlint configuration
+```text
+http://127.0.0.1:8000
+```
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+By default, configure `API_PROXY_TARGET` if your backend runs at a different address.
+
+For production deployment without the Vite development proxy:
+- Configure `VITE_API_BASE_URL` with the deployed API URL.
+- Configure `SMART_LIBRARY_CORS_ORIGINS` with the permitted frontend origins.
+
+## 🔄 Application Workflow
+
+1. Original library accession-register dataset is provided in ODS format.
+2. Python processes and imports the dataset.
+3. MySQL stores book and book-copy information.
+4. FastAPI provides backend API services.
+5. React displays the user interface.
+6. Students and librarians access the available library services.
+
+## 🎯 Project Objective
+
+To develop an efficient and user-friendly digital library management system that simplifies book discovery, automates circulation activities, improves resource management, and provides easy access to library information.
+
+## 🔮 Future Enhancements
+
+- Advanced book recommendation system.
+- Improved indoor library navigation.
+- Automated overdue notifications.
+- Enhanced analytics and reporting.
+- Deployment with cloud database support.
+
+## 👩‍💻 Project Information
+
+**Project Name:** Smart Library Management System
+
+**Project Type:** Academic / Web Development Project
+
+**Domain:** Full Stack Web Development
+
+**Status:** Development
+
+---
+
+*Developed using modern web technologies and real-world library dataset integration.*
