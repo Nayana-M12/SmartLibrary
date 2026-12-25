@@ -24,7 +24,16 @@ const BOOK_METADATA_FIELDS = [
   { key: 'title', label: 'Book Title' },
   { key: 'author', label: 'Author' },
   { key: 'isbn', label: 'ISBN' },
+  { key: 'edition', label: 'Edition' },
+  { key: 'publication_year', label: 'Year' },
   { key: 'publisher', label: 'Publisher' },
+  { key: 'publication_place', label: 'Place of Publication' },
+  { key: 'pages', label: 'Pages' },
+  { key: 'call_number', label: 'Call Number' },
+  { key: 'item_type', label: 'Item Type' },
+  { key: 'price', label: 'Price' },
+  { key: 'collection_code', label: 'Collection Code' },
+  { key: 'subject', label: 'Subject' },
   { key: 'category', label: 'Category' },
   { key: 'availability', label: 'Availability' },
 ];
@@ -269,6 +278,16 @@ export function BookDetails({ book: bookProp = null }) {
                 </div>
               )}
             </dl>
+            {book?.accessionNumbers?.length > 0 && (
+              <div className="mt-4 rounded-xl border border-white/10 bg-slate-950/55 p-3.5">
+                <h5 className="text-xs font-medium text-slate-400">
+                  Accession / Barcode Numbers
+                </h5>
+                <p className="mt-1 break-words text-sm font-semibold text-white">
+                  {book.accessionNumbers.join(', ')}
+                </p>
+              </div>
+            )}
           </div>
 
           {/* Physical Location Fields */}

@@ -101,7 +101,7 @@ export function BookManagement() {
     return books.filter((book) => {
       const matchesQuery =
         !query ||
-        [book.title, book.author, book.isbn, book.category]
+        [book.title, book.author, book.isbn, book.subject, book.category]
           .filter(Boolean)
           .some((value) => String(value).toLowerCase().includes(query));
       const matchesCategory =
@@ -325,7 +325,7 @@ export function BookManagement() {
                   setCategoryFilter('');
                   setAvailabilityFilter('');
                 }}
-                placeholder="Search title, author, ISBN, or category..."
+                placeholder="Search title, author, ISBN, subject, or category..."
               />
             </div>
             <div className="lg:col-span-3">

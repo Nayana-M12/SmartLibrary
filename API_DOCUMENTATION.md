@@ -173,9 +173,10 @@ These are automatically provided by the `FastAPI(...)` configuration in
 ## C. Book APIs
 
 `BookResponse` fields are `id`, `title`, `author`, `isbn`, `edition`,
-`category_id`, and `library_location_id`. `isbn` and `edition` may be `null`.
-Search responses also include `total_copies`, `available_copies`, and
-`issued_copies`.
+`publication_year`, `publisher`, `publication_place`, `pages`, `call_number`,
+`item_type`, `price`, `collection_code`, `subject`, `category_id`, and
+`library_location_id`. Optional bibliographic fields may be `null`. Search
+responses also include `total_copies`, `available_copies`, and `issued_copies`.
 
 ### `POST /books/` — Create a book
 
@@ -195,6 +196,15 @@ Search responses also include `total_copies`, `available_copies`, and
   "author": "<string>",
   "isbn": null,
   "edition": null,
+  "publication_year": null,
+  "publisher": null,
+  "publication_place": null,
+  "pages": null,
+  "call_number": null,
+  "item_type": null,
+  "price": null,
+  "collection_code": null,
+  "subject": null,
   "category_id": 1,
   "library_location_id": 1
 }
@@ -220,6 +230,15 @@ Search responses also include `total_copies`, `available_copies`, and
     "author": "<string>",
     "isbn": null,
     "edition": null,
+    "publication_year": null,
+    "publisher": null,
+    "publication_place": null,
+    "pages": null,
+    "call_number": null,
+    "item_type": null,
+    "price": null,
+    "collection_code": null,
+    "subject": null,
     "category_id": 1,
     "library_location_id": 1
   }
@@ -245,6 +264,15 @@ Search responses also include `total_copies`, `available_copies`, and
     "author": "<string>",
     "isbn": null,
     "edition": null,
+    "publication_year": null,
+    "publisher": null,
+    "publication_place": null,
+    "pages": null,
+    "call_number": null,
+    "item_type": null,
+    "price": null,
+    "collection_code": null,
+    "subject": null,
     "category_id": 1,
     "library_location_id": 1,
     "total_copies": 0,
@@ -255,8 +283,9 @@ Search responses also include `total_copies`, `available_copies`, and
 ```
 
 - **Important errors:** `422` invalid or blank query; `500` database error.
-- **Frontend note:** Matches title, author, or ISBN. Counts are calculated
-  dynamically from copy statuses; books with no copies return zero counts.
+- **Frontend note:** Matches title, author, ISBN, or subject. Counts are
+  calculated dynamically from copy statuses; books with no copies return zero
+  counts.
 
 ### `GET /books/{book_id}` — Get one book
 
@@ -272,6 +301,15 @@ Search responses also include `total_copies`, `available_copies`, and
   "author": "<string>",
   "isbn": null,
   "edition": null,
+  "publication_year": null,
+  "publisher": null,
+  "publication_place": null,
+  "pages": null,
+  "call_number": null,
+  "item_type": null,
+  "price": null,
+  "collection_code": null,
+  "subject": null,
   "category_id": 1,
   "library_location_id": 1
 }
@@ -308,6 +346,15 @@ Search responses also include `total_copies`, `available_copies`, and
   "author": "<string>",
   "isbn": null,
   "edition": null,
+  "publication_year": null,
+  "publisher": null,
+  "publication_place": null,
+  "pages": null,
+  "call_number": null,
+  "item_type": null,
+  "price": null,
+  "collection_code": null,
+  "subject": null,
   "category_id": 1,
   "library_location_id": 1
 }

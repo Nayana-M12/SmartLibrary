@@ -17,14 +17,22 @@ create the tables with:
 python create_tables.py
 ```
 
-To populate a new or empty database with demonstration catalog records, run:
+To add the original accession-register fields to an existing database, apply
+`migrations/003_add_dataset_book_metadata.sql` once. Then import the ODS
+catalog (the source file remains unchanged):
 
 ```powershell
-python seed_sample_data.py
+python import_dataset.py
 ```
 
-The seeder is safe to rerun: it adds missing sample records and does not replace
-existing book details.
+The importer reads `..\dataset\All Accession Register Book Bank for CS Students.ods`
+relative to this project, preserves existing book details, uses each barcode as
+a book-copy accession number, and can be safely rerun. Source rows do not
+contain structured floor/rack/shelf values, so imported books use an explicitly
+unassigned location until staff record a physical shelf assignment.
+
+Do not run `seed_sample_data.py` for the real catalog; it inserts demonstration
+records. Use the ODS importer above to load the original library records.
 
 Start the FastAPI backend from this directory:
 

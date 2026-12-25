@@ -89,7 +89,13 @@ export function BookSearch() {
     return books.filter((book) => {
       const matchesQuery =
         !q ||
-        [book.title, book.author, book.isbn, book.category]
+        [
+          book.title,
+          book.author,
+          book.isbn,
+          book.subject,
+          book.category,
+        ]
           .filter(Boolean)
           .some((field) => String(field).toLowerCase().includes(q));
 
@@ -221,7 +227,7 @@ export function BookSearch() {
       <Card>
         <CardHeader
           title="Search Library Catalog"
-          subtitle="Search the live catalog by title, author, ISBN, category, availability, and floor"
+          subtitle="Search the live catalog by title, author, ISBN, subject, category, availability, and floor"
           icon={Search}
         />
         <CardContent className="space-y-4">
@@ -230,7 +236,7 @@ export function BookSearch() {
             onChange={setQuery}
             onSearch={handleSearch}
             onClear={handleClear}
-            placeholder="Search by book title, author, ISBN, or category..."
+            placeholder="Search by title, author, ISBN, subject, or category..."
           />
 
           <div className="grid grid-cols-1 gap-4 border-t border-white/10 pt-4 sm:grid-cols-3">
@@ -401,6 +407,11 @@ export function BookSearch() {
                           {book.shelf ? `Shelf ${book.shelf}` : 'Shelf —'}
                         </span>
                       </div>
+                      {book.subject && (
+                        <p className="mt-2 line-clamp-2 text-xs text-slate-400">
+                          Subject: {book.subject}
+                        </p>
+                      )}
 
                       {isIssued && dueStatus && (
                         <div className="mt-3 rounded-xl border border-white/10 bg-slate-950/60 px-3 py-2 text-xs">

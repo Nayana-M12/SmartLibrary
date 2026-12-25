@@ -26,6 +26,15 @@ class BookResponse(BaseModel):
     author: str
     isbn: str | None
     edition: str | None
+    publication_year: str | None = None
+    publisher: str | None = None
+    publication_place: str | None = None
+    pages: str | None = None
+    call_number: str | None = None
+    item_type: str | None = None
+    price: str | None = None
+    collection_code: str | None = None
+    subject: str | None = None
     category_id: int
     library_location_id: int
 

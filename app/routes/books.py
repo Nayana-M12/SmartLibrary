@@ -160,6 +160,7 @@ def search_books(
                     Book.title.ilike(pattern),
                     Book.author.ilike(pattern),
                     Book.isbn.ilike(pattern),
+                    Book.subject.ilike(pattern),
                 )
             )
             .order_by(Book.id)

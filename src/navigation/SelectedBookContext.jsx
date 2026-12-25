@@ -57,7 +57,8 @@ export function SelectedBookProvider({ children }) {
             availableCopies: availableCopies.length,
             issuedCopies: issuedCopies.length,
             availableCopyId: availableCopies[0]?.id || null,
-            floor: location
+            accessionNumbers: bookCopies.map((copy) => copy.accession_number),
+            floor: location && location.location_id !== 'DATASET-UNASSIGNED'
               ? location.floor_number === 0
                 ? 'Ground Floor'
                 : location.floor_number === 1
