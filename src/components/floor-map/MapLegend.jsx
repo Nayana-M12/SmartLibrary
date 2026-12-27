@@ -1,7 +1,7 @@
 import React from 'react';
 
 const LEGEND_ITEMS = [
-  { label: 'Main Entrance', color: 'bg-emerald-500/30 border-emerald-400' },
+  { label: 'Start / Entrance', color: 'bg-emerald-500/30 border-emerald-400' },
   { label: 'Librarian Desk', color: 'bg-blue-500/30 border-blue-400' },
   { label: 'Reading Area', color: 'bg-violet-500/25 border-violet-400' },
   { label: 'Stairs & Lift', color: 'bg-teal-500/25 border-teal-400' },
@@ -9,7 +9,8 @@ const LEGEND_ITEMS = [
   { label: 'Book Rack', color: 'bg-slate-800 border-slate-500' },
   { label: 'Target Rack', color: 'bg-cyan-500/35 border-cyan-400' },
   { label: 'Target Shelf', color: 'bg-amber-400 border-amber-500' },
-  { label: 'A* Shortest Path', isRoute: true },
+  { label: 'Destination Marker', color: 'bg-red-500 border-red-600' },
+  { label: 'Walking Route & Direction', isRoute: true },
 ];
 
 export function MapLegend() {

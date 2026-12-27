@@ -192,6 +192,14 @@ export function computeGraphNavigation(rawFloor, rawRack, rawShelf) {
     floorId === 'ground'
       ? namedWaypoints
       : ['Main Entrance (Ground Floor)', ...namedWaypoints];
+  const routeWaypoints = [
+    ...new Set(
+      pathResult.nodes
+        .slice(1, -1)
+        .map((node) => node.label)
+        .filter(Boolean),
+    ),
+  ];
 
   const steps = [];
   if (floorId === 'ground') {
@@ -207,9 +215,18 @@ export function computeGraphNavigation(rawFloor, rawRack, rawShelf) {
     );
   }
 
-  steps.push(
-    `Follow the shortest walkable corridor path into ${rack.aisleName}.`,
-  );
+  routeWaypoints
+    .filter((waypoint) => waypoint.toLowerCase() !== 'main aisle')
+    .forEach((waypoint) => {
+      steps.push(`Continue along ${waypoint} toward ${rack.label}.`);
+    });
+  if (
+    !routeWaypoints.some(
+      (waypoint) => waypoint.toLowerCase() === rack.aisleName.toLowerCase(),
+    )
+  ) {
+    steps.push(`Continue along ${rack.aisleName} to ${rack.label}.`);
+  }
   steps.push(`Stop at ${rack.label} (${rack.side}).`);
 
   if (shelfId) {
