@@ -5,6 +5,15 @@ import {
   catalogBookMatchesQuery,
   groupCatalogBooks,
 } from '../../src/utils/catalogGrouping.js';
+import {
+  computeGraphNavigation,
+  normalizeRackCode,
+  resolveRackOnFloor,
+} from '../../src/components/floor-map/navigationGraph.js';
+import {
+  DEMO_FLOOR_LIST,
+  FLOOR_LIST,
+} from '../../src/components/floor-map/floorLayouts.js';
 
 function copy(id, accession, status, rack, shelf, floor = 0) {
   return {
@@ -116,5 +125,18 @@ test('searches titles, authors, and ISBNs with or without punctuation', () => {
   assert.equal(catalogBookMatchesQuery(book, '8172865481'), true);
   assert.equal(catalogBookMatchesQuery(book, '81-7286-548-1'), true);
   assert.equal(catalogBookMatchesQuery(book, '9780132350884'), false);
+});
+
+test('resolves padded physical rack and shelf labels across 2D and 3D maps', () => {
+  const rack = resolveRackOnFloor('ground', 'R-01');
+  const route = computeGraphNavigation('Ground Floor', 'R-01', 'S-02');
+
+  assert.equal(normalizeRackCode('R-01'), 'R1');
+  assert.equal(rack?.id, 'G-R1');
+  assert.equal(route?.rack.id, 'G-R1');
+  assert.equal(route?.shelfId, 'S2');
+  assert.ok(route?.points.length > 1);
+  assert.equal(FLOOR_LIST.length, 1);
+  assert.equal(DEMO_FLOOR_LIST.length, 3);
 });
 

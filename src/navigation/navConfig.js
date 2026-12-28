@@ -37,7 +37,7 @@ export const STUDENT_NAV_ITEMS = [
     label: 'Indoor Navigation',
     path: '/student/navigation',
     icon: Compass,
-    title: '2D Indoor Floor Navigation',
+    title: 'Smart Library 3D Map',
   },
   {
     label: 'My Requests',

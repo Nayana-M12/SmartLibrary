@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+﻿import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { AlertTriangle, Compass, Layers, Search } from 'lucide-react';
 import { Card, CardContent, CardHeader } from '../components/ui/Card';
@@ -7,6 +7,7 @@ import { Badge } from '../components/ui/Badge';
 import { FloorMap } from '../components/floor-map/FloorMap';
 import { MapLegend } from '../components/floor-map/MapLegend';
 import { NavigationInstructions } from '../components/floor-map/NavigationInstructions';
+import { Library3DMap } from '../components/floor-map/Library3DMap';
 import { FLOOR_LIST } from '../components/floor-map/floorLayouts';
 import {
   computeGraphNavigation,
@@ -19,8 +20,10 @@ import { apiRequest } from '../utils/api';
 export function IndoorNavigation() {
   const location = useLocation();
   const { showToast } = useToast();
-  const { selectedBook, refreshRequests, raiseBookRequest, hasPendingRequest } =
+  const { selectedBook, selectBook, refreshRequests, raiseBookRequest, hasPendingRequest } =
     useSelectedBook();
+  const [mapMode, setMapMode] = useState('2d');
+  const [demoBook, setDemoBook] = useState(null);
   const [mapFloorSelection, setMapFloorSelection] = useState(null);
   const [browseSelection, setBrowseSelection] = useState(null);
   const [locatedCopies, setLocatedCopies] = useState([]);
@@ -37,7 +40,7 @@ export function IndoorNavigation() {
     });
   }, [refreshRequests, showToast]);
 
-  const activeBook = location.state?.book || selectedBook || null;
+  const activeBook = demoBook || location.state?.book || selectedBook || null;
 
   const availabilityText = String(
     activeBook?.availability || activeBook?.status || '',
@@ -146,8 +149,41 @@ export function IndoorNavigation() {
     }
   };
 
+  const handleSelectBook = (book) => {
+    setDemoBook(book);
+    selectBook(book);
+  };
+
   return (
     <div className="space-y-6">
+      <div className="flex justify-end gap-2" role="group" aria-label="Map view">
+        <Button
+          variant={mapMode === '2d' ? 'cyan' : 'outline'}
+          size="sm"
+          onClick={() => setMapMode('2d')}
+        >
+          2D Floor Map
+        </Button>
+        <Button
+          variant={mapMode === '3d' ? 'cyan' : 'outline'}
+          size="sm"
+          onClick={() => setMapMode('3d')}
+        >
+          3D Library Map
+        </Button>
+      </div>
+      {mapMode === '3d' ? (
+        <Library3DMap
+          book={activeBook}
+          navigation={navigation}
+          missingLocation={missingLocation}
+          isUnavailable={isUnavailable}
+          alreadyRequested={alreadyRequested}
+          onSelectBook={handleSelectBook}
+          onRaiseRequest={handleRaiseRequestFromMap}
+        />
+      ) : (
+        <>
       {/* Automatic Navigation Context Banner */}
       <Card>
         <CardHeader
@@ -349,6 +385,8 @@ export function IndoorNavigation() {
           <MapLegend />
         </div>
       </div>
+        </>
+      )}
     </div>
   );
 }

@@ -184,7 +184,7 @@ export function NavigationInstructions({
         <p className="text-[10px] font-semibold uppercase tracking-widest text-cyan-300">
           BOOK LOCATION
         </p>
-        <div className="mt-2 grid grid-cols-3 gap-2">
+        <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
           <div className="rounded-lg bg-slate-950/60 px-2.5 py-2">
             <span className="block text-[10px] text-slate-400">Floor</span>
             <span className="text-xs font-semibold text-white">
@@ -192,15 +192,23 @@ export function NavigationInstructions({
             </span>
           </div>
           <div className="rounded-lg bg-slate-950/60 px-2.5 py-2">
+            <span className="block text-[10px] text-slate-400">Section</span>
+            <span className="text-xs font-semibold text-white">
+              {book.section || book.category || 'Stacks'}
+            </span>
+          </div>
+          <div className="rounded-lg bg-slate-950/60 px-2.5 py-2">
             <span className="block text-[10px] text-slate-400">Rack</span>
             <span className="text-xs font-semibold text-cyan-300">
-              {navigation.rack.code} ({navigation.rack.id})
+            {`R-${navigation.rack.code.replace(/^R/i, '').padStart(2, '0')} (${navigation.rack.id})`}
             </span>
           </div>
           <div className="rounded-lg bg-slate-950/60 px-2.5 py-2">
             <span className="block text-[10px] text-slate-400">Shelf</span>
             <span className="text-xs font-semibold text-amber-300">
-              {navigation.shelfId || '—'}
+              {navigation.shelfId
+                ? `S-${navigation.shelfId.replace(/^S/i, '').padStart(2, '0')}`
+                : '—'}
             </span>
           </div>
         </div>

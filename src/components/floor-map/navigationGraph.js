@@ -1,4 +1,4 @@
-import { FLOOR_DEFINITIONS, SHELF_LEVELS } from './floorLayouts';
+import { FLOOR_DEFINITIONS, SHELF_LEVELS } from './floorLayouts.js';
 
 /**
  * Euclidean distance weight between two walkable graph nodes.
@@ -152,7 +152,7 @@ export function resolveRackOnFloor(floorId, rawRack) {
   );
 }
 
-function normalizeRackCode(rawRack) {
+export function normalizeRackCode(rawRack) {
   const value = String(rawRack || '').trim().toUpperCase();
   const match = value.match(/^R-?0*(\d{1,2})$/);
   return match ? `R${Number(match[1])}` : value;
@@ -199,6 +199,14 @@ export function computeGraphNavigation(rawFloor, rawRack, rawShelf) {
     floorId === 'ground'
       ? namedWaypoints
       : ['Main Entrance (Ground Floor)', ...namedWaypoints];
+  const routeWaypoints = [
+    ...new Set(
+      pathResult.nodes
+        .slice(1, -1)
+        .map((node) => node.label)
+        .filter(Boolean),
+    ),
+  ];
 
   const steps = [];
   if (floorId === 'ground') {
@@ -214,9 +222,18 @@ export function computeGraphNavigation(rawFloor, rawRack, rawShelf) {
     );
   }
 
-  steps.push(
-    `Follow the shortest walkable corridor path into ${rack.aisleName}.`,
-  );
+  routeWaypoints
+    .filter((waypoint) => waypoint.toLowerCase() !== 'main aisle')
+    .forEach((waypoint) => {
+      steps.push(`Continue along ${waypoint} toward ${rack.label}.`);
+    });
+  if (
+    !routeWaypoints.some(
+      (waypoint) => waypoint.toLowerCase() === rack.aisleName.toLowerCase(),
+    )
+  ) {
+    steps.push(`Continue along ${rack.aisleName} to ${rack.label}.`);
+  }
   steps.push(`Stop at ${rack.label} (${rack.side}).`);
 
   if (shelfId) {

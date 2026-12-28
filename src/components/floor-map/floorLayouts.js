@@ -1,5 +1,5 @@
 /**
- * Architectural floor definitions for the 2D indoor navigation map.
+ * Shared architectural floor geometry for indoor maps and 3D navigation.
  * Represents physical building geometry (zones, corridors, racks, shelves)
  * and walkable navigation graph nodes/edges without any mock book records.
  */
@@ -19,8 +19,8 @@ export const FLOOR_DEFINITIONS = {
     entryPoint: {
       id: 'g-entrance',
       label: 'Main Entrance',
-      x: 105,
-      y: 480,
+      x: 160,
+      y: 520,
     },
     zones: [
       {
@@ -66,8 +66,10 @@ export const FLOOR_DEFINITIONS = {
     ],
     corridors: [
       { x: 42, y: 396, w: 840, h: 38, label: 'Main Aisle' },
-      { x: 266, y: 184, w: 419, h: 32, label: 'North Aisle' },
-      { x: 662, y: 200, w: 36, h: 224, label: 'East Aisle' },
+      { x: 260, y: 145, w: 290, h: 38, label: 'General Collection Aisle' },
+      { x: 260, y: 100, w: 30, h: 315 },
+      { x: 520, y: 100, w: 30, h: 315 },
+      { x: 662, y: 100, w: 36, h: 324, label: 'Current Periodicals Aisle' },
       { x: 85, y: 420, w: 40, h: 42 },
       { x: 818, y: 420, w: 34, h: 36 },
     ],
@@ -84,29 +86,31 @@ export const FLOOR_DEFINITIONS = {
     graph: {
       startNodeId: 'g-entrance',
       nodes: {
-        'g-entrance': { id: 'g-entrance', label: 'Main Entrance', x: 105, y: 480, kind: 'start' },
-        'g-j-main-entry': { id: 'g-j-main-entry', label: 'Main Aisle', x: 105, y: 415, kind: 'junction' },
-        'g-j-main-west': { id: 'g-j-main-west', label: null, x: 290, y: 415, kind: 'junction' },
+        'g-entrance': { id: 'g-entrance', label: 'Main Entrance', x: 160, y: 520, kind: 'start' },
+        'g-j-main-entry': { id: 'g-j-main-entry', label: 'Main Aisle', x: 160, y: 415, kind: 'junction' },
+        'g-j-main-west': { id: 'g-j-main-west', label: null, x: 270, y: 415, kind: 'junction' },
         'g-j-main-east': { id: 'g-j-main-east', label: null, x: 680, y: 415, kind: 'junction' },
         'g-j-stairs': { id: 'g-j-stairs', label: 'Stairs & Lift', x: 835, y: 415, kind: 'junction' },
         'g-stairs': { id: 'g-stairs', label: 'Stairs & Lift', x: 835, y: 480, kind: 'stairs' },
-        'g-north-aisle': { id: 'g-north-aisle', label: 'North Aisle', x: 680, y: 200, kind: 'junction' },
-        'g-north-r1': { id: 'g-north-r1', label: null, x: 339, y: 200, kind: 'aisle' },
-        'g-north-r2': { id: 'g-north-r2', label: null, x: 434, y: 200, kind: 'aisle' },
-        'g-north-r3': { id: 'g-north-r3', label: null, x: 529, y: 200, kind: 'aisle' },
-        'g-north-r4': { id: 'g-north-r4', label: null, x: 624, y: 200, kind: 'aisle' },
-        'g-east-r5': { id: 'g-east-r5', label: null, x: 680, y: 218, kind: 'aisle' },
-        'g-east-r6': { id: 'g-east-r6', label: null, x: 680, y: 269, kind: 'aisle' },
-        'g-east-r7': { id: 'g-east-r7', label: null, x: 680, y: 320, kind: 'aisle' },
-        'g-east-r8': { id: 'g-east-r8', label: null, x: 680, y: 371, kind: 'aisle' },
-        'g-access-r1': { id: 'g-access-r1', label: 'Rack R1', x: 339, y: 162, kind: 'rack' },
-        'g-access-r2': { id: 'g-access-r2', label: 'Rack R2', x: 434, y: 162, kind: 'rack' },
-        'g-access-r3': { id: 'g-access-r3', label: 'Rack R3', x: 529, y: 162, kind: 'rack' },
-        'g-access-r4': { id: 'g-access-r4', label: 'Rack R4', x: 624, y: 162, kind: 'rack' },
-        'g-access-r5': { id: 'g-access-r5', label: 'Rack R5', x: 711, y: 218, kind: 'rack' },
-        'g-access-r6': { id: 'g-access-r6', label: 'Rack R6', x: 711, y: 269, kind: 'rack' },
-        'g-access-r7': { id: 'g-access-r7', label: 'Rack R7', x: 711, y: 320, kind: 'rack' },
-        'g-access-r8': { id: 'g-access-r8', label: 'Rack R8', x: 711, y: 371, kind: 'rack' },
+        'g-gen-west-south': { id: 'g-gen-west-south', label: null, x: 270, y: 270, kind: 'junction' },
+        'g-gen-west-mid': { id: 'g-gen-west-mid', label: 'General Collection Aisle', x: 270, y: 165, kind: 'junction' },
+        'g-gen-east-mid': { id: 'g-gen-east-mid', label: null, x: 540, y: 165, kind: 'junction' },
+        'g-gen-west-north': { id: 'g-gen-west-north', label: null, x: 270, y: 100, kind: 'aisle' },
+        'g-gen-east-north': { id: 'g-gen-east-north', label: null, x: 540, y: 100, kind: 'aisle' },
+        'g-gen-east-south': { id: 'g-gen-east-south', label: null, x: 540, y: 220, kind: 'aisle' },
+        'g-gen-west-south-row': { id: 'g-gen-west-south-row', label: null, x: 270, y: 220, kind: 'aisle' },
+        'g-east-r5': { id: 'g-east-r5', label: null, x: 680, y: 120, kind: 'aisle' },
+        'g-east-r6': { id: 'g-east-r6', label: null, x: 680, y: 200, kind: 'aisle' },
+        'g-east-r7': { id: 'g-east-r7', label: null, x: 680, y: 280, kind: 'aisle' },
+        'g-east-r8': { id: 'g-east-r8', label: null, x: 680, y: 360, kind: 'aisle' },
+        'g-access-r1': { id: 'g-access-r1', label: 'Rack R1', x: 290, y: 100, kind: 'rack' },
+        'g-access-r2': { id: 'g-access-r2', label: 'Rack R2', x: 520, y: 100, kind: 'rack' },
+        'g-access-r3': { id: 'g-access-r3', label: 'Rack R3', x: 290, y: 220, kind: 'rack' },
+        'g-access-r4': { id: 'g-access-r4', label: 'Rack R4', x: 520, y: 220, kind: 'rack' },
+        'g-access-r5': { id: 'g-access-r5', label: 'Rack R5', x: 700, y: 120, kind: 'rack' },
+        'g-access-r6': { id: 'g-access-r6', label: 'Rack R6', x: 700, y: 200, kind: 'rack' },
+        'g-access-r7': { id: 'g-access-r7', label: 'Rack R7', x: 700, y: 280, kind: 'rack' },
+        'g-access-r8': { id: 'g-access-r8', label: 'Rack R8', x: 700, y: 360, kind: 'rack' },
       },
       edges: [
         ['g-entrance', 'g-j-main-entry'],
@@ -114,19 +118,21 @@ export const FLOOR_DEFINITIONS = {
         ['g-j-main-west', 'g-j-main-east'],
         ['g-j-main-east', 'g-j-stairs'],
         ['g-j-stairs', 'g-stairs'],
-        ['g-j-main-east', 'g-north-aisle'],
-        ['g-north-aisle', 'g-north-r4'],
-        ['g-north-r4', 'g-north-r3'],
-        ['g-north-r3', 'g-north-r2'],
-        ['g-north-r2', 'g-north-r1'],
-        ['g-north-r1', 'g-access-r1'],
-        ['g-north-r2', 'g-access-r2'],
-        ['g-north-r3', 'g-access-r3'],
-        ['g-north-r4', 'g-access-r4'],
-        ['g-north-aisle', 'g-east-r5'],
-        ['g-east-r5', 'g-east-r6'],
-        ['g-east-r6', 'g-east-r7'],
-        ['g-east-r7', 'g-east-r8'],
+        ['g-j-main-west', 'g-gen-west-south'],
+        ['g-gen-west-south', 'g-gen-west-mid'],
+        ['g-gen-west-mid', 'g-gen-west-north'],
+        ['g-gen-west-mid', 'g-gen-east-mid'],
+        ['g-gen-east-mid', 'g-gen-east-north'],
+        ['g-gen-east-mid', 'g-gen-east-south'],
+        ['g-gen-west-south-row', 'g-gen-west-mid'],
+        ['g-gen-west-north', 'g-access-r1'],
+        ['g-gen-east-north', 'g-access-r2'],
+        ['g-gen-west-south-row', 'g-access-r3'],
+        ['g-gen-east-south', 'g-access-r4'],
+        ['g-j-main-east', 'g-east-r8'],
+        ['g-east-r8', 'g-east-r7'],
+        ['g-east-r7', 'g-east-r6'],
+        ['g-east-r6', 'g-east-r5'],
         ['g-east-r5', 'g-access-r5'],
         ['g-east-r6', 'g-access-r6'],
         ['g-east-r7', 'g-access-r7'],
@@ -352,4 +358,12 @@ export const FLOOR_DEFINITIONS = {
 
 export const FLOOR_LIST = [
   FLOOR_DEFINITIONS.ground,
+];
+
+// The 3D view includes illustrative upper-floor scenes. The 2D floor map stays
+// on the confirmed Ground Floor layout used by physical copy locations.
+export const DEMO_FLOOR_LIST = [
+  FLOOR_DEFINITIONS.ground,
+  FLOOR_DEFINITIONS.first,
+  FLOOR_DEFINITIONS.second,
 ];
