@@ -5,10 +5,10 @@
  */
 
 export const SHELF_LEVELS = [
-  { id: 'S1', label: 'Shelf S1 (Top)' },
-  { id: 'S2', label: 'Shelf S2 (Upper-Mid)' },
-  { id: 'S3', label: 'Shelf S3 (Lower-Mid)' },
-  { id: 'S4', label: 'Shelf S4 (Bottom)' },
+  { id: 'S1', code: 'S-01', label: 'Shelf S-01 (Top)' },
+  { id: 'S2', code: 'S-02', label: 'Shelf S-02 (Upper-Mid)' },
+  { id: 'S3', code: 'S-03', label: 'Shelf S-03 (Lower-Mid)' },
+  { id: 'S4', code: 'S-04', label: 'Shelf S-04 (Bottom)' },
 ];
 
 export const FLOOR_DEFINITIONS = {
@@ -72,14 +72,14 @@ export const FLOOR_DEFINITIONS = {
       { x: 818, y: 420, w: 34, h: 36 },
     ],
     racks: [
-      { id: 'G-R1', code: 'R1', label: 'Rack R1', x: 300, y: 78, w: 78, h: 84, orientation: 'horizontal', accessNode: 'g-access-r1', aisleName: 'North Aisle', side: 'North Row' },
-      { id: 'G-R2', code: 'R2', label: 'Rack R2', x: 395, y: 78, w: 78, h: 84, orientation: 'horizontal', accessNode: 'g-access-r2', aisleName: 'North Aisle', side: 'North Row' },
-      { id: 'G-R3', code: 'R3', label: 'Rack R3', x: 490, y: 78, w: 78, h: 84, orientation: 'horizontal', accessNode: 'g-access-r3', aisleName: 'North Aisle', side: 'North Row' },
-      { id: 'G-R4', code: 'R4', label: 'Rack R4', x: 585, y: 78, w: 78, h: 84, orientation: 'horizontal', accessNode: 'g-access-r4', aisleName: 'North Aisle', side: 'North Row' },
-      { id: 'G-R5', code: 'R5', label: 'Rack R5', x: 711, y: 198, w: 112, h: 40, orientation: 'vertical', accessNode: 'g-access-r5', aisleName: 'East Aisle', side: 'East Row' },
-      { id: 'G-R6', code: 'R6', label: 'Rack R6', x: 711, y: 249, w: 112, h: 40, orientation: 'vertical', accessNode: 'g-access-r6', aisleName: 'East Aisle', side: 'East Row' },
-      { id: 'G-R7', code: 'R7', label: 'Rack R7', x: 711, y: 300, w: 112, h: 40, orientation: 'vertical', accessNode: 'g-access-r7', aisleName: 'East Aisle', side: 'East Row' },
-      { id: 'G-R8', code: 'R8', label: 'Rack R8', x: 711, y: 351, w: 112, h: 40, orientation: 'vertical', accessNode: 'g-access-r8', aisleName: 'East Aisle', side: 'East Row' },
+      { id: 'G-R1', code: 'R-01', label: 'Rack R-01', x: 300, y: 78, w: 78, h: 84, orientation: 'horizontal', accessNode: 'g-access-r1', aisleName: 'North Aisle', side: 'North Row' },
+      { id: 'G-R2', code: 'R-02', label: 'Rack R-02', x: 395, y: 78, w: 78, h: 84, orientation: 'horizontal', accessNode: 'g-access-r2', aisleName: 'North Aisle', side: 'North Row' },
+      { id: 'G-R3', code: 'R-03', label: 'Rack R-03', x: 490, y: 78, w: 78, h: 84, orientation: 'horizontal', accessNode: 'g-access-r3', aisleName: 'North Aisle', side: 'North Row' },
+      { id: 'G-R4', code: 'R-04', label: 'Rack R-04', x: 585, y: 78, w: 78, h: 84, orientation: 'horizontal', accessNode: 'g-access-r4', aisleName: 'North Aisle', side: 'North Row' },
+      { id: 'G-R5', code: 'R-05', label: 'Rack R-05', x: 711, y: 198, w: 112, h: 40, orientation: 'vertical', accessNode: 'g-access-r5', aisleName: 'East Aisle', side: 'East Row' },
+      { id: 'G-R6', code: 'R-06', label: 'Rack R-06', x: 711, y: 249, w: 112, h: 40, orientation: 'vertical', accessNode: 'g-access-r6', aisleName: 'East Aisle', side: 'East Row' },
+      { id: 'G-R7', code: 'R-07', label: 'Rack R-07', x: 711, y: 300, w: 112, h: 40, orientation: 'vertical', accessNode: 'g-access-r7', aisleName: 'East Aisle', side: 'East Row' },
+      { id: 'G-R8', code: 'R-08', label: 'Rack R-08', x: 711, y: 351, w: 112, h: 40, orientation: 'vertical', accessNode: 'g-access-r8', aisleName: 'East Aisle', side: 'East Row' },
     ],
     graph: {
       startNodeId: 'g-entrance',
@@ -352,6 +352,4 @@ export const FLOOR_DEFINITIONS = {
 
 export const FLOOR_LIST = [
   FLOOR_DEFINITIONS.ground,
-  FLOOR_DEFINITIONS.first,
-  FLOOR_DEFINITIONS.second,
 ];

@@ -80,7 +80,7 @@ export function BookDetails({ book: bookProp = null }) {
     availabilityText.toLowerCase(),
   );
   const dueStatus = isIssued ? getDueStatus(book?.dueDate) : null;
-  const alreadyRequested = book ? hasPendingRequest(book.id) : false;
+  const alreadyRequested = book ? hasPendingRequest(book) : false;
 
   const handleFindThisBook = () => {
     if (!book) {

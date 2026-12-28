@@ -8,9 +8,13 @@ import { FloorMap } from '../components/floor-map/FloorMap';
 import { MapLegend } from '../components/floor-map/MapLegend';
 import { NavigationInstructions } from '../components/floor-map/NavigationInstructions';
 import { FLOOR_LIST } from '../components/floor-map/floorLayouts';
-import { computeGraphNavigation } from '../components/floor-map/navigationGraph';
+import {
+  computeGraphNavigation,
+  resolveRackOnFloor,
+} from '../components/floor-map/navigationGraph';
 import { useSelectedBook } from '../navigation/useSelectedBook';
 import { useToast } from '../components/ui/useToast';
+import { apiRequest } from '../utils/api';
 
 export function IndoorNavigation() {
   const location = useLocation();
@@ -18,6 +22,10 @@ export function IndoorNavigation() {
   const { selectedBook, refreshRequests, raiseBookRequest, hasPendingRequest } =
     useSelectedBook();
   const [mapFloorSelection, setMapFloorSelection] = useState(null);
+  const [browseSelection, setBrowseSelection] = useState(null);
+  const [locatedCopies, setLocatedCopies] = useState([]);
+  const [locationLoading, setLocationLoading] = useState(false);
+  const [locationError, setLocationError] = useState('');
 
   useEffect(() => {
     refreshRequests().catch((error) => {
@@ -54,10 +62,65 @@ export function IndoorNavigation() {
   const activeBookKey = activeBook
     ? activeBook.id || activeBook.isbn || activeBook.title
     : 'browse';
-  const displayedFloorId =
+  const displayedFloorId = browseSelection?.floorId || (
     mapFloorSelection?.bookKey === activeBookKey
       ? mapFloorSelection.floorId
-      : resolvedFloorId;
+      : resolvedFloorId
+  );
+
+  useEffect(() => {
+    if (!browseSelection) return undefined;
+    const floorNumber = { ground: 0, first: 1, second: 2 }[browseSelection.floorId];
+    const params = new URLSearchParams({
+      floor_number: String(floorNumber),
+      rack_number: browseSelection.rackNumber,
+    });
+    if (browseSelection.shelfNumber) {
+      params.set('shelf_number', browseSelection.shelfNumber);
+    }
+    let active = true;
+    apiRequest(`/book-copies/location?${params.toString()}`)
+      .then((records) => {
+        if (active) setLocatedCopies(records);
+      })
+      .catch((error) => {
+        if (active) setLocationError(error.message);
+      })
+      .finally(() => {
+        if (active) setLocationLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [browseSelection]);
+
+  const selectRackForBrowse = (rackId) => {
+    const rack = resolveRackOnFloor(displayedFloorId, rackId);
+    if (!rack) return;
+    setLocatedCopies([]);
+    setLocationError('');
+    setLocationLoading(true);
+    setBrowseSelection({
+      floorId: displayedFloorId,
+      rackId: rack.id,
+      rackNumber: rack.code,
+      shelfNumber: '',
+    });
+  };
+
+  const selectShelfForBrowse = (rackId, shelfNumber) => {
+    const rack = resolveRackOnFloor(displayedFloorId, rackId);
+    if (!rack) return;
+    setLocatedCopies([]);
+    setLocationError('');
+    setLocationLoading(true);
+    setBrowseSelection({
+      floorId: displayedFloorId,
+      rackId: rack.id,
+      rackNumber: rack.code,
+      shelfNumber,
+    });
+  };
   const alreadyRequested = activeBook
     ? hasPendingRequest(activeBook.id)
     : false;
@@ -182,10 +245,16 @@ export function IndoorNavigation() {
                   type="button"
                   aria-pressed={displayedFloorId === floor.id}
                   onClick={() =>
-                    setMapFloorSelection({
-                      bookKey: activeBookKey,
-                      floorId: floor.id,
-                    })
+                    {
+                      setLocatedCopies([]);
+                      setLocationError('');
+                      setLocationLoading(false);
+                      setBrowseSelection(null);
+                      setMapFloorSelection({
+                        bookKey: activeBookKey,
+                        floorId: floor.id,
+                      });
+                    }
                   }
                   className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
                     displayedFloorId === floor.id
@@ -204,19 +273,68 @@ export function IndoorNavigation() {
           <FloorMap
             floorId={displayedFloorId}
             selectedRackId={
-              displayedFloorId === resolvedFloorId ? resolvedRackId : ''
+              browseSelection?.rackId ||
+              (displayedFloorId === resolvedFloorId ? resolvedRackId : '')
             }
             selectedShelfId={
-              displayedFloorId === resolvedFloorId ? resolvedShelfId : ''
+              browseSelection?.shelfNumber ||
+              (displayedFloorId === resolvedFloorId ? resolvedShelfId : '')
             }
             highlightedLabel={
-              displayedFloorId === resolvedFloorId
+              browseSelection
+                ? `Books at ${browseSelection.rackNumber}${browseSelection.shelfNumber ? ` · ${browseSelection.shelfNumber}` : ''}`
+                : displayedFloorId === resolvedFloorId
                 ? activeBook?.title || ''
                 : ''
             }
-            interactiveRacks={false}
+            interactiveRacks
+            onSelectRack={selectRackForBrowse}
+            onSelectShelf={selectShelfForBrowse}
             isUnavailable={isUnavailable}
           />
+          {browseSelection && (
+            <Card>
+              <CardHeader
+                title={`Books at ${browseSelection.rackNumber}${browseSelection.shelfNumber ? ` · ${browseSelection.shelfNumber}` : ''}`}
+                subtitle={
+                  locationLoading
+                    ? 'Loading copies at this location…'
+                    : `${locatedCopies.length} physical copy/copies at Floor ${displayedFloorId === 'ground' ? '0' : displayedFloorId === 'first' ? '1' : '2'}`
+                }
+                icon={Layers}
+              />
+              <CardContent>
+                {locationError ? (
+                  <p className="text-sm text-amber-200">{locationError}</p>
+                ) : locatedCopies.length ? (
+                  <div className="space-y-2">
+                    {locatedCopies.map((copy) => (
+                      <div
+                        key={copy.id}
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-slate-950/50 px-3 py-2"
+                      >
+                        <div>
+                          <p className="text-sm font-medium text-white">{copy.book_title}</p>
+                          <p className="text-xs text-slate-400">
+                            {copy.book_author} · {copy.accession_number}
+                          </p>
+                        </div>
+                        <Badge variant={copy.status === 'Available' ? 'teal' : 'amber'}>
+                          {copy.status}
+                        </Badge>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-sm text-slate-400">
+                    {locationLoading
+                      ? 'Checking registered copies…'
+                      : 'No copies are currently assigned to this location.'}
+                  </p>
+                )}
+              </CardContent>
+            </Card>
+          )}
         </div>
 
         <div className="space-y-5 xl:col-span-4">

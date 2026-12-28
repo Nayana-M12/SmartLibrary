@@ -61,7 +61,7 @@ export function LibrarianLoginPage() {
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
         <FormField
           label="Official Email"
-          htmlFor="staff-id"
+          htmlFor="staff-email"
           error={errors.email}
           required
         >

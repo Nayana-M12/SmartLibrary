@@ -1,7 +1,7 @@
-"""Physical locations where books are stored in the Smart Library.
+"""Physical locations where catalog books and physical copies are stored.
 
-Later, a book can reference a location by its unique ``location_id`` so the
-backend can tell staff which floor, rack, and shelf to check.
+Books retain a catalog-level location for compatibility. Each physical copy
+can also reference its own location when copies of one title are shelved apart.
 """
 
 from sqlalchemy import Integer, String

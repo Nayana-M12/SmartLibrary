@@ -7,7 +7,14 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { ConfirmDialog, Modal } from '../components/ui/Modal';
 import { FormField, Input } from '../components/ui/FormField';
 import { FloorMap } from '../components/floor-map/FloorMap';
-import { FLOOR_LIST } from '../components/floor-map/floorLayouts';
+import {
+  FLOOR_LIST,
+  SHELF_LEVELS,
+} from '../components/floor-map/floorLayouts';
+import {
+  normalizeShelfId,
+  resolveRackOnFloor,
+} from '../components/floor-map/navigationGraph';
 import { useToast } from '../components/ui/useToast';
 import { apiRequest } from '../utils/api';
 
@@ -76,8 +83,20 @@ export function FloorManagement() {
       nextErrors.location_id = 'Location ID is required.';
     }
     if (!form.rack_number.trim()) nextErrors.rack_number = 'Rack is required.';
+    else if (!resolveRackOnFloor('ground', form.rack_number.trim())) {
+      nextErrors.rack_number = 'Choose a configured Ground Floor rack, R-01 through R-08.';
+    }
     if (!form.shelf_number.trim()) {
       nextErrors.shelf_number = 'Shelf is required.';
+    } else if (
+      !SHELF_LEVELS.some(
+        (shelf) => shelf.id === normalizeShelfId(form.shelf_number.trim()),
+      )
+    ) {
+      nextErrors.shelf_number = 'Choose a configured shelf, S-01 through S-04.';
+    }
+    if (Number(form.floor_number) !== 0) {
+      nextErrors.floor_number = 'Only the confirmed Ground Floor is configured.';
     }
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
@@ -286,20 +305,23 @@ export function FloorManagement() {
                     location_id: event.target.value,
                   }))
                 }
-                placeholder="e.g. G-R1-S1"
+                placeholder="e.g. G-R-01-S-01"
                 error={errors.location_id}
               />
             </FormField>
             <FormField
               label="Floor Number"
               htmlFor="location-floor"
+              error={errors.floor_number}
               required
             >
               <Input
                 id="location-floor"
                 type="number"
                 min="0"
+                max="0"
                 value={form.floor_number}
+                error={errors.floor_number}
                 onChange={(event) =>
                   setForm((prev) => ({
                     ...prev,
@@ -323,6 +345,7 @@ export function FloorManagement() {
                     rack_number: event.target.value,
                   }))
                 }
+                placeholder="R-01"
                 error={errors.rack_number}
               />
             </FormField>
@@ -341,6 +364,7 @@ export function FloorManagement() {
                     shelf_number: event.target.value,
                   }))
                 }
+                placeholder="S-01"
                 error={errors.shelf_number}
               />
             </FormField>

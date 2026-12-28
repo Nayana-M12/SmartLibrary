@@ -10,7 +10,9 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.dependencies import get_current_librarian, get_current_student
 from app.models.book_copy import BookCopy
+from app.models.book import Book
 from app.models.book_issue import BookIssue
+from app.models.book_request import BookRequest
 from app.models.library_rule import LibraryRule
 from app.models.student import Student
 from app.schemas.book_issue import (
@@ -18,6 +20,7 @@ from app.schemas.book_issue import (
     BookIssueResponse,
     BookIssueReturnResponse,
 )
+from app.services.library_rules import ensure_default_library_rules
 
 
 router = APIRouter(prefix="/book-issues", tags=["book issues"])
@@ -40,13 +43,7 @@ def _lock_student(db: Session, student_id: int) -> Student:
 
 
 def _get_library_rules(db: Session) -> LibraryRule:
-    rules = db.query(LibraryRule).order_by(LibraryRule.id).first()
-    if rules is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Library rules have not been configured.",
-        )
-    return rules
+    return ensure_default_library_rules(db)
 
 
 def _get_owned_issue(
@@ -79,8 +76,8 @@ def issue_book_copy(
     current_student: Student = Depends(get_current_student),
 ) -> BookIssue:
     try:
-        student = _lock_student(db, current_student.student_id)
         rules = _get_library_rules(db)
+        student = _lock_student(db, current_student.student_id)
 
         active_issues = (
             db.query(BookIssue.id)
@@ -107,6 +104,20 @@ def issue_book_copy(
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="Book copy not found.",
+            )
+        active_issue = (
+            db.query(BookIssue.id)
+            .filter(
+                BookIssue.book_copy_id == book_copy.id,
+                BookIssue.status == "Issued",
+            )
+            .with_for_update()
+            .first()
+        )
+        if active_issue is not None:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="This physical copy already has an active issue.",
             )
         if book_copy.status != "Available":
             raise HTTPException(
@@ -189,35 +200,78 @@ def return_book_copy(
 ) -> BookIssueReturnResponse:
     try:
         student = _lock_student(db, current_student.student_id)
-        issue = _get_owned_issue(db, issue_id, student.student_id)
-        if issue.status != "Issued":
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="This book issue has already been returned.",
-            )
+        issue, overdue_fine = _return_issue(db, issue_id, student.student_id)
+    except IntegrityError as error:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="The book issue could not be returned because its state changed.",
+        ) from error
+    except SQLAlchemyError as error:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Could not return the book because of a database error.",
+        ) from error
 
-        book_copy = (
-            db.query(BookCopy)
-            .filter(BookCopy.id == issue.book_copy_id)
-            .with_for_update()
-            .first()
-        )
-        if book_copy is None:
+    return BookIssueReturnResponse(
+        **BookIssueResponse.model_validate(issue).model_dump(),
+        overdue_fine=overdue_fine,
+    )
+
+
+def _return_issue(
+    db: Session,
+    issue_id: int,
+    student_id: int | None = None,
+) -> tuple[BookIssue, Decimal]:
+    if student_id is not None:
+        issue = _get_owned_issue(db, issue_id, student_id)
+    else:
+        issue = db.query(BookIssue).filter(BookIssue.id == issue_id).with_for_update().first()
+        if issue is None:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
-                detail="Book copy not found.",
+                detail="Book issue not found.",
             )
+    if issue.status != "Issued":
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="This book issue has already been returned.",
+        )
 
-        rules = _get_library_rules(db)
-        return_date = date.today()
-        overdue_days = max((return_date - issue.due_date).days, 0)
-        overdue_fine = rules.overdue_fine_per_day * overdue_days
+    book_copy = (
+        db.query(BookCopy)
+        .filter(BookCopy.id == issue.book_copy_id)
+        .with_for_update()
+        .first()
+    )
+    if book_copy is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Book copy not found.",
+        )
 
-        issue.return_date = return_date
-        issue.status = "Returned"
-        book_copy.status = "Available"
-        db.commit()
-        db.refresh(issue)
+    issue.return_date = date.today()
+    issue.status = "Returned"
+    book_copy.status = "Available"
+    db.commit()
+    db.refresh(issue)
+    # Demonstration settings do not assess fines or penalties.
+    return issue, Decimal("0.00")
+
+
+@router.post(
+    "/{issue_id}/staff-return",
+    response_model=BookIssueReturnResponse,
+    dependencies=[Depends(get_current_librarian)],
+)
+def staff_return_book_copy(
+    issue_id: int,
+    db: Session = Depends(get_db),
+) -> BookIssueReturnResponse:
+    try:
+        issue, overdue_fine = _return_issue(db, issue_id)
     except IntegrityError as error:
         db.rollback()
         raise HTTPException(
@@ -250,6 +304,42 @@ def renew_book_issue(
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
                 detail="Only an active book issue can be renewed.",
+            )
+
+        book_copy = (
+            db.query(BookCopy)
+            .filter(BookCopy.id == issue.book_copy_id)
+            .with_for_update()
+            .first()
+        )
+        if book_copy is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Book copy not found.",
+            )
+        book = (
+            db.query(Book)
+            .filter(Book.id == book_copy.book_id)
+            .with_for_update()
+            .first()
+        )
+        if book is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Book not found.",
+            )
+        pending_request = (
+            db.query(BookRequest.id)
+            .filter(
+                BookRequest.book_id == book.id,
+                BookRequest.status == "Pending",
+            )
+            .first()
+        )
+        if pending_request is not None:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="This loan cannot be renewed while a pending request exists for the book.",
             )
 
         rules = _get_library_rules(db)

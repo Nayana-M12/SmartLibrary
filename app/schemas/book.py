@@ -1,5 +1,7 @@
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app.schemas.book_copy import LibraryLocationSummary
+
 
 class BookCreate(BaseModel):
     title: str = Field(min_length=1, max_length=255)
@@ -43,3 +45,17 @@ class BookSearchResponse(BookResponse):
     total_copies: int
     available_copies: int
     issued_copies: int
+
+
+class CatalogCopyLocation(BaseModel):
+    id: int
+    book_id: int
+    accession_number: str
+    status: str
+    library_location_id: int | None = None
+    location: LibraryLocationSummary | None = None
+
+
+class CatalogBookResponse(BookResponse):
+    category_name: str
+    copies: list[CatalogCopyLocation]

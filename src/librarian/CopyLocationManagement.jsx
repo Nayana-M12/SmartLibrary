@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { BookCopy, Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { Card, CardContent, CardHeader } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
@@ -10,12 +10,43 @@ import { Badge } from '../components/ui/Badge';
 import { useToast } from '../components/ui/useToast';
 import { apiRequest } from '../utils/api';
 
-const EMPTY_FORM = { book_id: '', accession_number: '' };
+const EMPTY_FORM = { book_id: '', accession_number: '', library_location_id: '' };
+
+function toInventoryRow(copy, bookById, locationById) {
+  const book = bookById.get(copy.book_id);
+  const location =
+    copy.library_location_id == null
+      ? null
+      : locationById.get(Number(copy.library_location_id)) || copy.location || null;
+  const floor =
+    !location || location.rack_number === 'Unassigned'
+      ? 'Unassigned'
+      : location.floor_number === 0
+        ? 'Ground Floor'
+        : location.floor_number === 1
+          ? 'First Floor'
+          : location.floor_number === 2
+            ? 'Second Floor'
+            : `Floor ${location.floor_number}`;
+
+  return {
+    ...copy,
+    bookTitle: book?.title || `Book ${copy.book_id}`,
+    bookAuthor: book?.author || '',
+    bookIsbn: book?.isbn || '',
+    locationLabel:
+      location && location.rack_number !== 'Unassigned'
+        ? `${floor} · ${location.rack_number} · ${location.shelf_number}`
+        : 'Unassigned',
+  };
+}
 
 export function CopyLocationManagement() {
   const { showToast } = useToast();
   const [copies, setCopies] = useState([]);
+  const [searchTerm, setSearchTerm] = useState('');
   const [books, setBooks] = useState([]);
+  const [locations, setLocations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
@@ -40,33 +71,26 @@ export function CopyLocationManagement() {
         locationRecords.map((location) => [location.id, location]),
       );
       setBooks(bookRecords);
-      setCopies(
-        copyRecords.map((copy) => {
-          const book = bookById.get(copy.book_id);
-          const location = book
-            ? locationById.get(book.library_location_id)
-            : null;
-          const floor =
-            location?.floor_number === 0
-              ? 'Ground Floor'
-              : location
-                ? `Floor ${location.floor_number}`
-                : 'No location';
-          return {
-            ...copy,
-            bookTitle: book?.title || `Book ${copy.book_id}`,
-            location: location
-              ? `${floor} · ${location.rack_number} · ${location.shelf_number}`
-              : floor,
-          };
-        }),
-      );
+      setLocations(locationRecords);
+      setCopies(copyRecords.map((copy) => toInventoryRow(copy, bookById, locationById)));
+      return true;
     } catch (error) {
       setLoadError(error.message);
+      return false;
     } finally {
       setLoading(false);
     }
   }, []);
+
+  const filteredCopies = useMemo(() => {
+    const query = searchTerm.trim().toLocaleLowerCase();
+    if (!query) return copies;
+    return copies.filter((copy) =>
+      [copy.accession_number, copy.bookTitle, copy.bookAuthor, copy.bookIsbn]
+        .filter(Boolean)
+        .some((value) => String(value).toLocaleLowerCase().includes(query)),
+    );
+  }, [copies, searchTerm]);
 
   useEffect(() => {
     loadCopies();
@@ -85,6 +109,9 @@ export function CopyLocationManagement() {
     setForm({
       book_id: String(copy.book_id),
       accession_number: copy.accession_number,
+      library_location_id: copy.library_location_id
+        ? String(copy.library_location_id)
+        : '',
     });
     setErrors({});
     setFormMode('edit');
@@ -110,9 +137,17 @@ export function CopyLocationManagement() {
           ? {
               book_id: Number(form.book_id),
               accession_number: form.accession_number.trim(),
+              library_location_id: form.library_location_id
+                ? Number(form.library_location_id)
+                : null,
             }
-          : { accession_number: form.accession_number.trim() };
-      await apiRequest(
+          : {
+              accession_number: form.accession_number.trim(),
+              library_location_id: form.library_location_id
+                ? Number(form.library_location_id)
+                : null,
+            };
+      const savedCopy = await apiRequest(
         formMode === 'add'
           ? '/book-copies/'
           : `/book-copies/${selectedCopy.id}`,
@@ -122,12 +157,33 @@ export function CopyLocationManagement() {
         },
       );
       setModalOpen(false);
+      if (savedCopy) {
+        const bookById = new Map(books.map((book) => [book.id, book]));
+        const locationById = new Map(
+          locations.map((location) => [location.id, location]),
+        );
+        const savedRow = toInventoryRow(savedCopy, bookById, locationById);
+        setCopies((current) =>
+          formMode === 'add'
+            ? [...current, savedRow]
+            : current.map((copy) =>
+                copy.id === savedCopy.id ? savedRow : copy,
+              ),
+        );
+      }
+      const refreshed = await loadCopies();
+      const savedLocation = savedCopy?.location;
+      const locationDescription =
+        savedLocation && savedLocation.rack_number !== 'Unassigned'
+          ? `${savedLocation.floor_number === 0 ? 'Ground Floor' : `Floor ${savedLocation.floor_number}`} · ${savedLocation.rack_number} · ${savedLocation.shelf_number}`
+          : 'Unassigned';
       showToast({
-        title: formMode === 'add' ? 'Book copy added' : 'Accession number updated',
-        description: 'The physical copy record has been saved.',
-        tone: 'success',
+        title: formMode === 'add' ? 'Book copy added' : 'Copy location updated',
+        description: refreshed
+          ? `Saved ${savedCopy?.accession_number || form.accession_number} at ${locationDescription}.`
+          : 'The copy was saved, but inventory refresh failed. Use Refresh to retry.',
+        tone: refreshed ? 'success' : 'warning',
       });
-      await loadCopies();
     } catch (error) {
       showToast({
         title: 'Could not save copy',
@@ -167,7 +223,7 @@ export function CopyLocationManagement() {
     { key: 'id', label: 'Copy ID' },
     { key: 'accession_number', label: 'Accession Number' },
     { key: 'bookTitle', label: 'Book Title' },
-    { key: 'location', label: 'Catalog Location' },
+    { key: 'locationLabel', label: 'Copy Location' },
     {
       key: 'status',
       label: 'Status',
@@ -210,7 +266,7 @@ export function CopyLocationManagement() {
       <Card>
         <CardHeader
           title="Book Copy Inventory"
-          subtitle="Live physical copies, accession numbers, availability, and catalog locations"
+          subtitle="Copy placements are simulated for project demonstration and are not verified real-world shelf inventory."
           icon={BookCopy}
           action={
             <div className="flex gap-2">
@@ -219,7 +275,17 @@ export function CopyLocationManagement() {
                 size="sm"
                 icon={RefreshCw}
                 disabled={loading}
-                onClick={loadCopies}
+                onClick={() => {
+                  loadCopies().then((refreshed) => {
+                    showToast({
+                      title: refreshed ? 'Inventory refreshed' : 'Refresh failed',
+                      description: refreshed
+                        ? 'The latest copy locations were loaded from the backend.'
+                        : 'The backend could not refresh inventory. Check the error and retry.',
+                      tone: refreshed ? 'success' : 'warning',
+                    });
+                  });
+                }}
               >
                 Refresh
               </Button>
@@ -243,10 +309,25 @@ export function CopyLocationManagement() {
             </Button>
           </div>
         )}
+        <div className="px-5 pb-4">
+          <FormField
+            label="Search books and physical copies"
+            htmlFor="copy-location-search"
+            helper="Search by title, author, ISBN, or accession number."
+          >
+            <Input
+              id="copy-location-search"
+              type="search"
+              value={searchTerm}
+              onChange={(event) => setSearchTerm(event.target.value)}
+              placeholder="Enter a title, author, ISBN, or accession number"
+            />
+          </FormField>
+        </div>
         <CardContent className="p-0">
           <DataTable
             columns={columns}
-            data={copies}
+            data={filteredCopies}
             emptyState={
               <EmptyState
                 icon={BookCopy}
@@ -255,13 +336,17 @@ export function CopyLocationManagement() {
                     ? 'Loading physical copies…'
                     : loadError
                       ? 'Copies unavailable'
-                      : 'No physical copies registered'
+                      : searchTerm
+                        ? 'No copies match this search'
+                        : 'No physical copies registered'
                 }
                 description={
                   loadError ||
                   (loading
                     ? 'Retrieving copy records from the library API.'
-                    : 'Add book copies to make catalog titles available to borrow.')
+                    : searchTerm
+                      ? 'Try another title, author, ISBN, or accession number.'
+                      : 'Add book copies to make catalog titles available to borrow.')
                 }
                 action={
                   !loading && !loadError && books.length > 0 ? (
@@ -279,8 +364,8 @@ export function CopyLocationManagement() {
       <Modal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
-        title={formMode === 'add' ? 'Add Physical Copy' : 'Update Accession Number'}
-        subtitle="Copy location is inherited from its catalog book record."
+        title={formMode === 'add' ? 'Add Physical Copy' : 'Update Physical Copy'}
+        subtitle="Assign a confirmed shelf to this physical copy or leave it Unassigned."
         footer={
           <>
             <Button variant="outline" onClick={() => setModalOpen(false)}>
@@ -344,6 +429,30 @@ export function CopyLocationManagement() {
               placeholder="Unique accession / barcode"
               error={errors.accession_number}
             />
+          </FormField>
+          <FormField label="Physical Location" htmlFor="copy-location">
+            <Select
+              id="copy-location"
+              value={form.library_location_id}
+              onChange={(event) =>
+                setForm((prev) => ({
+                  ...prev,
+                  library_location_id: event.target.value,
+                }))
+              }
+            >
+              <option value="">Unassigned</option>
+              {locations
+                .filter((location) => location.rack_number !== 'Unassigned')
+                .map((location) => (
+                  <option key={location.id} value={location.id}>
+                    {location.floor_number === 0
+                      ? 'Ground Floor'
+                      : `Floor ${location.floor_number}`}{' '}
+                    · {location.rack_number} · {location.shelf_number}
+                  </option>
+                ))}
+            </Select>
           </FormField>
         </form>
       </Modal>

@@ -25,9 +25,10 @@ class Book(Base):
     title: Mapped[str] = mapped_column(String(255), nullable=False)
     author: Mapped[str] = mapped_column(String(255), nullable=False)
 
-    # ISBN is optional, but when provided it must be unique.
+    # ISBN is optional and non-unique so distinct books sharing a misprinted
+    # source-register ISBN can remain separate catalog records.
     isbn: Mapped[Optional[str]] = mapped_column(
-        String(20), nullable=True, unique=True
+        String(20), nullable=True, index=True
     )
 
     # A book may not have an edition recorded.

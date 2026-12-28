@@ -11,6 +11,7 @@ export function FloorMap({
   selectedRackId = '',
   selectedShelfId = '',
   onSelectRack,
+  onSelectShelf,
   highlightedLabel,
   interactiveRacks = false,
   showGraphOverlay = false,
@@ -47,7 +48,10 @@ export function FloorMap({
   };
 
   const handlePointerDown = (e) => {
-    if (interactiveRacks && e.target.closest('[data-rack-node="true"]')) return;
+    if (
+      interactiveRacks &&
+      e.target.closest('[data-rack-node="true"], [data-shelf-node="true"]')
+    ) return;
     setDragging(true);
     dragOrigin.current = { x: e.clientX - pan.x, y: e.clientY - pan.y };
   };
@@ -611,7 +615,40 @@ export function FloorMap({
                     ? shelfAreaHeight
                     : shelfThickness / SHELF_LEVELS.length;
                   return (
-                    <g key={shelf.id}>
+                    <g
+                      key={shelf.id}
+                      data-shelf-node="true"
+                      onClick={
+                        interactiveRacks
+                          ? (event) => {
+                              event.stopPropagation();
+                              if (onSelectShelf) {
+                                onSelectShelf(rack.id, shelf.code);
+                              } else {
+                                onSelectRack?.(rack.id);
+                              }
+                            }
+                          : undefined
+                      }
+                      onKeyDown={
+                        interactiveRacks
+                          ? (event) => {
+                              if (event.key === 'Enter' || event.key === ' ') {
+                                event.preventDefault();
+                                event.stopPropagation();
+                                if (onSelectShelf) {
+                                  onSelectShelf(rack.id, shelf.code);
+                                } else {
+                                  onSelectRack?.(rack.id);
+                                }
+                              }
+                            }
+                          : undefined
+                      }
+                      role={interactiveRacks ? 'button' : undefined}
+                      tabIndex={interactiveRacks ? 0 : undefined}
+                      aria-label={interactiveRacks ? `${rack.label}, ${shelf.code}` : undefined}
+                    >
                       <rect
                         className={`floor-shelf-cell${activeShelf ? ' floor-shelf-selected' : ''}`}
                         x={shelfX}
@@ -649,7 +686,7 @@ export function FloorMap({
                               : '#e2e8f0'
                         }
                       >
-                        {shelf.id}
+                        {shelf.code}
                       </text>
                     </g>
                   );

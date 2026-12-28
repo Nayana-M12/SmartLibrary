@@ -8,6 +8,7 @@ from app.database import get_db
 from app.dependencies import get_current_librarian
 from app.models.library_rule import LibraryRule
 from app.schemas.library_rule import LibraryRuleCreate, LibraryRuleResponse
+from app.services.library_rules import ensure_default_library_rules
 
 
 router = APIRouter(prefix="/library-rules", tags=["library rules"])
@@ -16,19 +17,13 @@ router = APIRouter(prefix="/library-rules", tags=["library rules"])
 @router.get("/", response_model=LibraryRuleResponse)
 def get_library_rules(db: Session = Depends(get_db)) -> LibraryRule:
     try:
-        library_rules = db.query(LibraryRule).first()
+        library_rules = ensure_default_library_rules(db)
     except SQLAlchemyError as error:
         db.rollback()
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Could not retrieve library rules because of a database error.",
         ) from error
-
-    if library_rules is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Library rules have not been configured.",
-        )
 
     return library_rules
 
@@ -44,22 +39,21 @@ def create_library_rules(
     db: Session = Depends(get_db),
 ) -> LibraryRule:
     try:
-        existing_rules = db.query(LibraryRule).first()
+        existing_rules = db.query(LibraryRule).order_by(LibraryRule.id).first()
         if existing_rules is not None:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="Library rules have already been configured.",
-            )
-
-        library_rules = LibraryRule(**rules_data.model_dump())
-        db.add(library_rules)
+            for field, value in rules_data.model_dump().items():
+                setattr(existing_rules, field, value)
+            library_rules = existing_rules
+        else:
+            library_rules = LibraryRule(id=1, **rules_data.model_dump())
+            db.add(library_rules)
         db.commit()
         db.refresh(library_rules)
     except IntegrityError as error:
         db.rollback()
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="Library rules have already been configured.",
+            detail="Library rules changed during the save. Refresh and try again.",
         ) from error
     except SQLAlchemyError as error:
         db.rollback()
@@ -81,12 +75,7 @@ def update_library_rules(
     db: Session = Depends(get_db),
 ) -> LibraryRule:
     try:
-        library_rules = db.query(LibraryRule).first()
-        if library_rules is None:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="Library rules have not been configured.",
-            )
+        library_rules = ensure_default_library_rules(db)
 
         for field, value in rules_data.model_dump().items():
             setattr(library_rules, field, value)

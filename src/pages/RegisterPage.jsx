@@ -61,7 +61,6 @@ export function RegisterPage({ role }) {
         email: form.email.trim(),
         department: form.department.trim(),
         password: form.password,
-        role,
       });
       await signIn(form.email.trim(), form.password, role);
       showToast({

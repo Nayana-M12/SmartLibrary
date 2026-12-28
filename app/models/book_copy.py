@@ -4,8 +4,10 @@ Each row represents one copy of a book title, so a title can have several
 copies with separate accession numbers and availability statuses.
 """
 
+from typing import Optional
+
 from sqlalchemy import CheckConstraint, ForeignKey, Integer, String, text
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
 
@@ -30,6 +32,12 @@ class BookCopy(Base):
         Integer, ForeignKey("books.id"), nullable=False
     )
 
+    # A physical copy may be unassigned until staff confirm its shelf.
+    library_location_id: Mapped[Optional[int]] = mapped_column(
+        Integer, ForeignKey("library_locations.id"), nullable=True, index=True
+    )
+    location = relationship("LibraryLocation")
+
     # Every physical copy must have its own unique accession number.
     accession_number: Mapped[str] = mapped_column(
         String(50), nullable=False, unique=True
@@ -40,3 +48,10 @@ class BookCopy(Base):
         String(20), nullable=False, default="Available",
         server_default=text("'Available'")
     )
+
+    # Optional verbatim source metadata preserved when a copy's accession row
+    # differs from its matched parent Book record (e.g., title typos or ISBN hyphens).
+    source_title: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    source_isbn: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
+    source_edition: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
+    source_note: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)

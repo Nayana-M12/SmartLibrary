@@ -10,6 +10,7 @@ import {
   QrCode,
   Repeat,
   Search,
+  Settings2,
   User,
 } from 'lucide-react';
 
@@ -88,6 +89,12 @@ export const LIBRARIAN_NAV_ITEMS = [
     path: '/librarian/circulation',
     icon: Repeat,
     title: 'Issue & Return Management',
+  },
+  {
+    label: 'Circulation Rules',
+    path: '/librarian/rules',
+    icon: Settings2,
+    title: 'Demonstration Circulation Rules',
   },
   {
     label: 'Student Requests',

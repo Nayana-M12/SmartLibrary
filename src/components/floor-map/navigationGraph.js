@@ -143,12 +143,19 @@ export function normalizeFloorId(rawFloor) {
 export function resolveRackOnFloor(floorId, rawRack) {
   const floor = FLOOR_DEFINITIONS[floorId];
   if (!floor || !rawRack) return null;
-  const target = String(rawRack).trim().toUpperCase();
+  const target = normalizeRackCode(rawRack);
   return (
     floor.racks.find(
-      (r) => r.id.toUpperCase() === target || r.code.toUpperCase() === target,
+      (r) =>
+        normalizeRackCode(r.id) === target || normalizeRackCode(r.code) === target,
     ) || null
   );
+}
+
+function normalizeRackCode(rawRack) {
+  const value = String(rawRack || '').trim().toUpperCase();
+  const match = value.match(/^R-?0*(\d{1,2})$/);
+  return match ? `R${Number(match[1])}` : value;
 }
 
 /**
@@ -157,8 +164,8 @@ export function resolveRackOnFloor(floorId, rawRack) {
 export function normalizeShelfId(rawShelf) {
   if (!rawShelf) return null;
   const val = String(rawShelf).trim().toUpperCase();
-  if (/^S[1-4]$/.test(val)) return val;
-  if (/^[1-4]$/.test(val)) return `S${val}`;
+  const match = val.match(/^S-?0?([1-4])$/) || val.match(/^([1-4])$/);
+  if (match) return `S${match[1]}`;
   return val;
 }
 

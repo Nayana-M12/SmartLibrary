@@ -1,8 +1,6 @@
 """Authentication endpoints for the Smart Library API."""
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from typing import Literal
-
 from pydantic import BaseModel, Field
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
@@ -22,7 +20,6 @@ class RegisterRequest(BaseModel):
     email: str = Field(min_length=5, max_length=255)
     department: str = Field(min_length=2, max_length=100)
     password: str = Field(min_length=8, max_length=255)
-    role: Literal["student", "librarian"] = "student"
 
 
 class LoginRequest(BaseModel):
@@ -66,7 +63,10 @@ def register(
         email=normalized_email,
         department=registration.department.strip(),
         password_hash=hash_password(registration.password),
-        role=registration.role,
+        # Public registration never grants privileged roles. Librarian accounts
+        # are provisioned only through the guarded development tool or an
+        # authenticated administrative process.
+        role="student",
     )
     db.add(student)
 

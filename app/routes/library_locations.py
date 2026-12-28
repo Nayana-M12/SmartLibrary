@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.dependencies import get_current_librarian
 from app.models.book import Book
+from app.models.book_copy import BookCopy
 from app.models.library_location import LibraryLocation
 from app.schemas.library_location import (
     LibraryLocationCreate,
@@ -248,13 +249,24 @@ def delete_library_location(
                 detail="Cannot delete a library location that is referenced by books.",
             )
 
+        referencing_copy = (
+            db.query(BookCopy)
+            .filter(BookCopy.library_location_id == location.id)
+            .first()
+        )
+        if referencing_copy is not None:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Cannot delete a library location that is assigned to physical copies.",
+            )
+
         db.delete(location)
         db.commit()
     except IntegrityError as error:
         db.rollback()
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="Cannot delete a library location that is referenced by books.",
+                detail="Cannot delete a library location that is referenced by books or copies.",
         ) from error
     except SQLAlchemyError as error:
         db.rollback()

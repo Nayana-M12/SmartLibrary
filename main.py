@@ -1,7 +1,9 @@
 import os
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 
 from app.routes.auth import router as auth_router
 from app.routes.books import router as books_router
@@ -12,8 +14,20 @@ from app.routes.categories import router as categories_router
 from app.routes.library_locations import router as library_locations_router
 from app.routes.library_rules import router as library_rules_router
 from app.routes.students import router as students_router
+from app.database import SessionLocal
+from app.services.library_rules import ensure_default_library_rules
 
-app = FastAPI(title="Smart Library API")
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    # Seed one clearly labeled demonstration configuration when the rules table
+    # is empty. Existing librarian-managed values are preserved.
+    with SessionLocal() as db:
+        ensure_default_library_rules(db)
+    yield
+
+app = FastAPI(title="Smart Library API", lifespan=lifespan)
+app.add_middleware(GZipMiddleware, minimum_size=1000)
 allowed_origins = [
     origin.strip()
     for origin in os.getenv(

@@ -61,7 +61,7 @@ export function StudentLoginPage() {
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
         <FormField
           label="University Email"
-          htmlFor="student-id"
+          htmlFor="student-email"
           error={errors.email}
           required
         >

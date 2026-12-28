@@ -28,48 +28,85 @@ export function clearAccessToken() {
 }
 
 export async function apiRequest(path, options = {}) {
-  const headers = new Headers(options.headers || {});
+  const { timeoutMs = 15000, signal: callerSignal, ...fetchOptions } = options;
+  const headers = new Headers(fetchOptions.headers || {});
   const token = getAccessToken();
 
-  if (options.body && !headers.has('Content-Type')) {
+  if (fetchOptions.body && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
   }
   if (token) {
     headers.set('Authorization', `Bearer ${token}`);
   }
 
-  const response = await fetch(apiUrl(path), {
-    ...options,
-    headers,
-  });
-
-  if (response.status === 204) return null;
-
-  const responseText = await response.text();
-  let payload = null;
-  if (responseText) {
-    try {
-      payload = JSON.parse(responseText);
-    } catch {
-      throw new ApiError('The API returned an invalid response.', response.status);
-    }
+  const method = (fetchOptions.method || 'GET').toUpperCase();
+  const controller = new AbortController();
+  let timedOut = false;
+  const timeout = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, timeoutMs);
+  const abortFromCaller = () => controller.abort(callerSignal?.reason);
+  if (callerSignal?.aborted) {
+    abortFromCaller();
+  } else {
+    callerSignal?.addEventListener('abort', abortFromCaller, { once: true });
   }
 
-  if (!response.ok) {
-    if (response.status === 502 || response.status === 503) {
+  try {
+    const response = await fetch(apiUrl(path), {
+      ...fetchOptions,
+      ...(fetchOptions.cache === undefined && method === 'GET'
+      ? { cache: 'no-store' }
+      : {}),
+      headers,
+      signal: controller.signal,
+    });
+
+    if (response.status === 204) return null;
+
+    const responseText = await response.text();
+    let payload = null;
+    if (responseText) {
+      try {
+        payload = JSON.parse(responseText);
+      } catch {
+        throw new ApiError('The API returned an invalid response.', response.status);
+      }
+    }
+
+    if (!response.ok) {
+      if (response.status === 502 || response.status === 503) {
+        throw new ApiError(
+          'The library API is unavailable. Start the FastAPI backend and check its database configuration.',
+          response.status,
+        );
+      }
+      const detail = payload?.detail;
+      const message = Array.isArray(detail)
+        ? detail.map((item) => item.msg).join(', ')
+        : detail || `Request failed (${response.status}).`;
+      throw new ApiError(message, response.status);
+    }
+
+    return payload;
+  } catch (error) {
+    if (timedOut) {
       throw new ApiError(
-        'The library API is unavailable. Start the FastAPI backend and check its database configuration.',
-        response.status,
+        'The library API request timed out. Check that FastAPI and the Vite proxy use the same port, then retry.',
+        408,
       );
     }
-    const detail = payload?.detail;
-    const message = Array.isArray(detail)
-      ? detail.map((item) => item.msg).join(', ')
-      : detail || `Request failed (${response.status}).`;
-    throw new ApiError(message, response.status);
+    if (error instanceof ApiError) throw error;
+    if (callerSignal?.aborted) throw error;
+    throw new ApiError(
+      'Could not reach the library API. Check the FastAPI server and Vite proxy.',
+      0,
+    );
+  } finally {
+    clearTimeout(timeout);
+    callerSignal?.removeEventListener('abort', abortFromCaller);
   }
-
-  return payload;
 }
 
 export async function signIn(email, password, requiredRole) {
@@ -102,7 +139,6 @@ export async function registerAccount({
   email,
   department,
   password,
-  role,
 }) {
   return apiRequest('/auth/register', {
     method: 'POST',
@@ -111,7 +147,6 @@ export async function registerAccount({
       email,
       department,
       password,
-      role,
     }),
   });
 }

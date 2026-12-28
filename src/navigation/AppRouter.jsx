@@ -27,6 +27,7 @@ import { QrBarcodeManagement } from '../librarian/QrBarcodeManagement';
 import { IssueReturnManagement } from '../librarian/IssueReturnManagement';
 import { RequestManagement } from '../librarian/RequestManagement';
 import { FloorManagement } from '../librarian/FloorManagement';
+import { LibraryRulesManagement } from '../librarian/LibraryRulesManagement';
 
 export function AppRouter() {
   return (
@@ -40,10 +41,7 @@ export function AppRouter() {
           path="/signup/student"
           element={<RegisterPage role="student" />}
         />
-        <Route
-          path="/signup/librarian"
-          element={<RegisterPage role="librarian" />}
-        />
+        <Route path="/signup/librarian" element={<Navigate to="/login/librarian" replace />} />
 
         {/* Student Portal */}
         <Route
@@ -88,6 +86,7 @@ export function AppRouter() {
           <Route path="copies" element={<CopyLocationManagement />} />
           <Route path="qr-barcode" element={<QrBarcodeManagement />} />
           <Route path="circulation" element={<IssueReturnManagement />} />
+          <Route path="rules" element={<LibraryRulesManagement />} />
           <Route path="requests" element={<RequestManagement />} />
           <Route path="floors" element={<FloorManagement />} />
         </Route>

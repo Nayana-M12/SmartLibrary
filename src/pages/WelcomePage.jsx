@@ -143,11 +143,6 @@ export function WelcomePage() {
                   Librarian Login
                 </Button>
               </Link>
-              <Link to="/signup/librarian" className="block">
-                <Button variant="outline" size="lg" icon={ShieldCheck}>
-                  Librarian Sign Up
-                </Button>
-              </Link>
             </div>
           </Card>
         </div>

@@ -1,5 +1,7 @@
 """Book catalog endpoints for the Smart Library API."""
 
+import re
+
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import Response
 from sqlalchemy import case, func, or_
@@ -13,7 +15,12 @@ from app.models.book_copy import BookCopy
 from app.models.book_issue import BookIssue
 from app.models.category import Category
 from app.models.library_location import LibraryLocation
-from app.schemas.book import BookCreate, BookResponse, BookSearchResponse
+from app.schemas.book import (
+    BookCreate,
+    BookResponse,
+    BookSearchResponse,
+    CatalogBookResponse,
+)
 from app.utils.qr_generator import (
     build_location_page_url,
     generate_qr_code,
@@ -47,24 +54,46 @@ def _validate_references(
         )
 
 
-def _ensure_unique_isbn(
+def _canonical_isbn(isbn: str | None) -> str:
+    return re.sub(r"[\s\-]+", "", isbn or "").upper()
+
+
+def _normalized_text(value: str | None) -> str:
+    return " ".join((value or "").split()).casefold()
+
+
+def _ensure_unique_book_record(
     db: Session,
-    isbn: str | None,
     *,
+    title: str,
+    author: str,
+    isbn: str | None,
+    edition: str | None,
     exclude_book_id: int | None = None,
 ) -> None:
-    if isbn is None:
-        return
-
-    query = db.query(Book).filter(Book.isbn == isbn)
+    """Allow distinct books sharing a source ISBN; block exact duplicate entries."""
+    query = db.query(Book)
     if exclude_book_id is not None:
         query = query.filter(Book.id != exclude_book_id)
 
-    if query.first() is not None:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="A book with this ISBN already exists.",
+    target = (
+        _canonical_isbn(isbn),
+        _normalized_text(title),
+        _normalized_text(author),
+        _normalized_text(edition),
+    )
+    for existing in query.all():
+        candidate = (
+            _canonical_isbn(existing.isbn),
+            _normalized_text(existing.title),
+            _normalized_text(existing.author),
+            _normalized_text(existing.edition),
         )
+        if candidate == target:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="An identical book record (title, author, edition, and ISBN) already exists.",
+            )
 
 
 @router.post(
@@ -81,7 +110,13 @@ def create_book(
         _validate_references(
             db, book_data.category_id, book_data.library_location_id
         )
-        _ensure_unique_isbn(db, book_data.isbn)
+        _ensure_unique_book_record(
+            db,
+            title=book_data.title,
+            author=book_data.author,
+            isbn=book_data.isbn,
+            edition=book_data.edition,
+        )
 
         book = Book(**book_data.model_dump())
         db.add(book)
@@ -91,7 +126,7 @@ def create_book(
         db.rollback()
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="A book with this ISBN already exists or a referenced record changed.",
+            detail="Could not create the book because a referenced record changed or conflicts.",
         ) from error
     except SQLAlchemyError as error:
         db.rollback()
@@ -183,6 +218,68 @@ def search_books(
         ) from error
 
 
+@router.get("/catalog", response_model=list[CatalogBookResponse])
+def list_catalog_with_copies(db: Session = Depends(get_db)) -> list[dict[str, object]]:
+    """Return the student catalog and copy/location data in two bounded queries.
+
+    This avoids making the browser wait on separate book and 5,000-copy
+    requests, and avoids per-book queries while keeping every copy available
+    for grouped search cards and copy-level actions.
+    """
+    try:
+        books = (
+            db.query(Book, Category.name)
+            .join(Category, Category.id == Book.category_id)
+            .order_by(Book.id)
+            .all()
+        )
+        copies = (
+            db.query(BookCopy, LibraryLocation)
+            .outerjoin(
+                LibraryLocation,
+                LibraryLocation.id == BookCopy.library_location_id,
+            )
+            .order_by(BookCopy.id)
+            .all()
+        )
+    except SQLAlchemyError as error:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Could not retrieve the catalog and physical copies because of a database error.",
+        ) from error
+
+    copies_by_book: dict[int, list[dict[str, object]]] = {}
+    for copy, location in copies:
+        copy_payload: dict[str, object] = {
+            "id": copy.id,
+            "book_id": copy.book_id,
+            "accession_number": copy.accession_number,
+            "status": copy.status,
+            "library_location_id": copy.library_location_id,
+            "location": (
+                {
+                    "location_id": location.location_id,
+                    "floor_number": location.floor_number,
+                    "rack_number": location.rack_number,
+                    "shelf_number": location.shelf_number,
+                }
+                if location is not None
+                else None
+            ),
+        }
+        copies_by_book.setdefault(copy.book_id, []).append(copy_payload)
+
+    return [
+        {
+            **BookResponse.model_validate(book).model_dump(),
+            "category_name": category_name,
+            "copies": copies_by_book.get(book.id, []),
+        }
+        for book, category_name in books
+    ]
+
+
 @router.get("/{book_id}", response_model=BookResponse)
 def get_book(book_id: int, db: Session = Depends(get_db)) -> Book:
     try:
@@ -267,8 +364,13 @@ def update_book(
         _validate_references(
             db, book_data.category_id, book_data.library_location_id
         )
-        _ensure_unique_isbn(
-            db, book_data.isbn, exclude_book_id=book_id
+        _ensure_unique_book_record(
+            db,
+            title=book_data.title,
+            author=book_data.author,
+            isbn=book_data.isbn,
+            edition=book_data.edition,
+            exclude_book_id=book_id,
         )
 
         for field, value in book_data.model_dump().items():
@@ -280,7 +382,7 @@ def update_book(
         db.rollback()
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="A book with this ISBN already exists or a referenced record changed.",
+            detail="Could not update the book because a referenced record changed or conflicts.",
         ) from error
     except SQLAlchemyError as error:
         db.rollback()

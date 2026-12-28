@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   BookOpen,
-  CalendarClock,
   CheckCircle2,
   Compass,
   Filter,
@@ -22,6 +21,7 @@ import { useToast } from '../components/ui/useToast';
 import { useSelectedBook } from '../navigation/useSelectedBook';
 import { normalizeFloorId } from '../components/floor-map/navigationGraph';
 import { getDueStatus } from '../utils/dueDateUtils';
+import { catalogBookMatchesQuery } from '../utils/catalogGrouping';
 
 const AVAILABILITY_OPTIONS = [
   { value: '', label: 'All Availability States' },
@@ -45,6 +45,9 @@ export function BookSearch() {
     books,
     catalogLoading,
     catalogError,
+    categories,
+    categoriesLoading,
+    categoriesError,
     refreshBooks,
     refreshRequests,
     borrowBook,
@@ -63,7 +66,7 @@ export function BookSearch() {
 
   const [requestTargetBook, setRequestTargetBook] = useState(null);
   const [requestNote, setRequestNote] = useState('');
-  const [borrowingBookId, setBorrowingBookId] = useState(null);
+  const [borrowingCopyId, setBorrowingCopyId] = useState(null);
   const [submittingRequest, setSubmittingRequest] = useState(false);
 
   useEffect(() => {
@@ -75,46 +78,37 @@ export function BookSearch() {
       });
     });
   }, [refreshRequests, showToast]);
-  const categoryOptions = [
-    ...new Set(books.map((book) => book.category).filter(Boolean)),
-  ].map((name) => ({
+  const categoryOptions = categories.map((item) => item.name).filter(Boolean).map((name) => ({
     value: name.toLowerCase().replace(/\s+/g, '-'),
     label: name,
   }));
 
   const filteredBooks = useMemo(() => {
     if (!books || books.length === 0) return [];
-    const q = query.trim().toLowerCase();
 
     return books.filter((book) => {
-      const matchesQuery =
-        !q ||
-        [
-          book.title,
-          book.author,
-          book.isbn,
-          book.subject,
-          book.category,
-        ]
-          .filter(Boolean)
-          .some((field) => String(field).toLowerCase().includes(q));
+      const matchesQuery = catalogBookMatchesQuery(book, query);
 
-      const bookAvail = String(
-        book.availability || book.status || '',
-      ).toLowerCase();
       let matchesAvailability = true;
-      if (availability) {
-        matchesAvailability = bookAvail === availability;
+      if (availability === 'available') {
+        matchesAvailability = book.availableCopies > 0;
+      } else if (availability === 'issued') {
+        matchesAvailability = book.issuedCopies > 0;
+      } else if (availability === 'unavailable') {
+        matchesAvailability = book.totalCopies > 0 && book.availableCopies === 0;
       }
 
-      const bookCat = String(book.category || '')
-        .toLowerCase()
-        .replace(/\s+/g, '-');
       const matchesCategory =
-        !category || bookCat === category || book.category === category;
+        !category ||
+        (book.categoryValues || []).some(
+          (value) => value.toLowerCase().replace(/\s+/g, '-') === category,
+        );
 
-      const bookFloor = normalizeFloorId(book.floor);
-      const matchesFloor = !floor || bookFloor === floor;
+      const matchesFloor =
+        !floor ||
+        (book.locationSummaries || []).some(
+          (location) => normalizeFloorId(location.floor) === floor,
+        );
 
       return (
         matchesQuery &&
@@ -153,8 +147,41 @@ export function BookSearch() {
 
   const handleFindThisBook = (e, book) => {
     e.stopPropagation();
+    const assignedAvailableCopy = book.availableCopy?.location &&
+      book.availableCopy.location.rack_number !== 'Unassigned'
+      ? book.availableCopy
+      : null;
+    const copy =
+      assignedAvailableCopy ||
+      book.copyLocations?.find(
+        (item) =>
+          item.location && item.location.rack_number !== 'Unassigned',
+      ) || book.availableCopy;
+    if (copy?.location && copy.location.rack_number !== 'Unassigned') {
+      handleFindThisCopy(e, book, copy);
+      return;
+    }
     selectBook(book);
     navigate('/student/navigation', { state: { book } });
+  };
+
+  const handleFindThisCopy = (event, book, copy) => {
+    event.stopPropagation();
+    const location = copy.location;
+    if (!location || location.rack_number === 'Unassigned') return;
+    const selectedCopyBook = {
+      ...book,
+      floor:
+        location.floor_number === 0
+          ? 'Ground Floor'
+          : `Floor ${location.floor_number}`,
+      rack: location.rack_number,
+      shelf: location.shelf_number,
+      selectedCopyId: copy.id,
+      selectedCopyAccession: copy.accession_number,
+    };
+    selectBook(selectedCopyBook);
+    navigate('/student/navigation', { state: { book: selectedCopyBook } });
   };
 
   const handleOpenRequestModal = (e, book) => {
@@ -187,14 +214,22 @@ export function BookSearch() {
     }
   };
 
-  const handleBorrow = async (e, book) => {
+  const handleBorrow = async (e, book, copy = book.availableCopy) => {
     e.stopPropagation();
-    setBorrowingBookId(book.id);
+    if (!copy?.id || copy.status !== 'Available') {
+      showToast({
+        title: 'Copy unavailable',
+        description: 'Refresh the catalog and choose an available physical copy.',
+        tone: 'warning',
+      });
+      return;
+    }
+    setBorrowingCopyId(copy.id);
     try {
-      await borrowBook(book);
+      const issue = await borrowBook(book, copy.id);
       showToast({
         title: 'Book issued',
-        description: `"${book.title}" is now listed in My Issued Books.`,
+        description: `Copy ${copy.accession_number} of "${book.title}" is due ${issue.due_date}.`,
         tone: 'success',
       });
     } catch (error) {
@@ -204,7 +239,7 @@ export function BookSearch() {
         tone: 'warning',
       });
     } finally {
-      setBorrowingBookId(null);
+      setBorrowingCopyId(null);
     }
   };
 
@@ -223,11 +258,16 @@ export function BookSearch() {
           </Button>
         </div>
       )}
+      {categoriesError && (
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-amber-400/25 bg-amber-500/10 p-3 text-xs text-amber-100">
+          <span>Categories could not be loaded: {categoriesError}</span>
+        </div>
+      )}
       {/* Search & Filters */}
       <Card>
         <CardHeader
           title="Search Library Catalog"
-          subtitle="Search the live catalog by title, author, ISBN, subject, category, availability, and floor"
+          subtitle="Search the live catalog by title, author, ISBN, subject, category, availability, and floor. Shelf placements are simulated for demonstration."
           icon={Search}
         />
         <CardContent className="space-y-4">
@@ -260,6 +300,9 @@ export function BookSearch() {
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
               >
+                <option value="" disabled={categoriesLoading}>
+                  {categoriesLoading ? 'Loading categories…' : 'All Categories'}
+                </option>
                 {categoryOptions.map((opt) => (
                   <option key={opt.value} value={opt.value}>
                     {opt.label}
@@ -315,7 +358,11 @@ export function BookSearch() {
           subtitle={
             filteredBooks.length > 0
               ? `${filteredBooks.length} matching book(s) — click "Find This Book" for navigation or "Raise Request" on issued books`
-              : 'No matching books found for current filters'
+              : catalogLoading
+                ? 'Loading the live catalog…'
+                : catalogError
+                  ? 'The catalog could not be loaded'
+                  : 'No matching books found for current filters'
           }
           icon={BookOpen}
         />
@@ -324,14 +371,17 @@ export function BookSearch() {
             <EmptyState
               icon={Search}
               title={
-                hasSearched || query || availability || category || floor
+                catalogLoading
+                  ? 'Loading catalog…'
+                  : catalogError
+                    ? 'Catalog unavailable'
+                    : hasSearched || query || availability || category || floor
                   ? 'No matching books found'
                   : 'No books available in catalog'
               }
               description={
-                catalogError ||
-                (catalogLoading
-                  ? 'Loading the live catalog…'
+                catalogError || (catalogLoading
+                  ? 'Loading books and physical copy locations from the library API.'
                   : 'Try adjusting your search or filters. The catalog is loaded from the library API.')
               }
               action={
@@ -358,29 +408,34 @@ export function BookSearch() {
                 const statusText = String(
                   book.availability || book.status || 'Unknown',
                 );
-                const isIssued = statusText.toLowerCase() === 'issued';
-                const isUnavailable = ['issued', 'unavailable', 'checked_out'].includes(
-                  statusText.toLowerCase(),
-                );
-                const dueStatus = isIssued ? getDueStatus(book.dueDate) : null;
-                const alreadyRequested = hasPendingRequest(book.id);
+                const isIssued = book.availableCopies === 0 && book.issuedCopies > 0;
+                const isUnavailable = book.availableCopies === 0;
+                const dueStatus = null;
+                const alreadyRequested = hasPendingRequest(book);
 
                 return (
                   <div
-                    key={book.id || book.isbn || book.title}
+                    key={book.identityKey || book.id || book.isbn || book.title}
                     onClick={() => handleOpenDetails(book)}
-                    className={`group flex flex-col justify-between rounded-2xl border p-5 transition-all cursor-pointer ${
-                      dueStatus?.isDueSoon
-                        ? 'border-amber-400/30 bg-amber-500/[0.04] hover:border-amber-400/50 hover:bg-slate-900/80'
-                        : 'border-white/10 bg-slate-950/60 hover:border-cyan-400/35 hover:bg-slate-900/80'
-                    }`}
+                    className="group flex flex-col justify-between rounded-2xl border border-white/10 bg-slate-950/60 p-5 transition-all cursor-pointer hover:border-cyan-400/35 hover:bg-slate-900/80"
                   >
                     <div>
                       <div className="flex items-start justify-between gap-3">
-                        <div>
+                        <div className="min-w-0">
                           <h4 className="text-base font-semibold text-white group-hover:text-cyan-200">
                             {book.title}
                           </h4>
+                          <p className="mt-1 text-xs text-slate-400">
+                            {book.edition ? `Edition ${book.edition}` : 'Edition not listed'}
+                          </p>
+                          <p className="mt-1 text-xs text-slate-400">
+                            {book.category || 'Uncategorized'}
+                            {book.subject ? ` · ${book.subject}` : ''}
+                          </p>
+                          <p className="mt-1 text-xs text-slate-400">
+                            {book.category || 'Uncategorized'}
+                            {book.subject ? ` · ${book.subject}` : ''}
+                          </p>
                           <p className="mt-0.5 text-xs text-slate-400">
                             {book.author || 'Author unavailable'}
                             {book.isbn ? ` · ISBN ${book.isbn}` : ''}
@@ -390,15 +445,35 @@ export function BookSearch() {
                           <Badge variant={isUnavailable ? 'amber' : 'cyan'}>
                             {statusText}
                           </Badge>
-                          {dueStatus?.isDueSoon && (
-                            <Badge variant="rose">
-                              <CalendarClock className="h-3 w-3" />
-                              {dueStatus.label}
-                            </Badge>
-                          )}
                         </div>
                       </div>
 
+                      {book.isbns.length > 1 && (
+                        <p className="mt-2 text-xs text-slate-400">
+                          ISBN variants: {book.isbns.join(', ')}
+                        </p>
+                      )}
+                      <div className="mt-3 grid grid-cols-3 gap-2">
+                        {[
+                          ['Total copies', book.totalCopies],
+                          ['Available', book.availableCopies],
+                          ['Issued', book.issuedCopies],
+                        ].map(([label, count]) => (
+                          <div key={label} className="rounded-xl border border-white/10 bg-white/[0.035] px-3 py-2">
+                            <p className="text-[10px] uppercase tracking-wide text-slate-500">{label}</p>
+                            <p className="mt-0.5 text-sm font-semibold text-white">{count}</p>
+                          </div>
+                        ))}
+                      </div>
+                      <div className="mt-4 space-y-1.5">
+                        <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Copies by shelf</p>
+                        {book.locationSummaries.map((location) => (
+                          <p key={location.key} className="flex justify-between gap-3 rounded-lg bg-white/[0.035] px-3 py-2 text-xs">
+                            <span className="text-slate-300">{location.label}</span>
+                            <span className="shrink-0 text-slate-400">{location.count} {location.count === 1 ? 'copy' : 'copies'}</span>
+                          </p>
+                        ))}
+                      </div>
                       <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-slate-300">
                         <span className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1">
                           <MapPin className="h-3 w-3 text-cyan-400" />
@@ -407,6 +482,58 @@ export function BookSearch() {
                           {book.shelf ? `Shelf ${book.shelf}` : 'Shelf —'}
                         </span>
                       </div>
+                      {book.copyLocations?.length > 0 && (
+                        <details className="mt-4 border-t border-white/10 pt-3" onClick={(event) => event.stopPropagation()}>
+                          <summary className="cursor-pointer list-none text-xs font-medium text-cyan-300 hover:text-cyan-200">
+                            View individual copies ({book.totalCopies})
+                          </summary>
+                          <div className="mt-3 max-h-72 space-y-2 overflow-y-auto pr-1">
+                          {book.copyLocations.map((copy) => {
+                            const location = copy.location;
+                            const copyPlace =
+                              !location || location.rack_number === 'Unassigned'
+                                ? 'Unassigned'
+                                : `${location.floor_number === 0 ? 'Ground Floor' : `Floor ${location.floor_number}`} · ${location.rack_number} · ${location.shelf_number}`;
+                            return (
+                              <div
+                                key={copy.id}
+                                className="flex flex-wrap items-center justify-between gap-2"
+                              >
+                                <p>
+                                  Copy {copy.accession_number}: {copyPlace}
+                                </p>
+                                <Badge variant={copy.status === 'Available' ? 'teal' : 'amber'}>
+                                  {copy.status}
+                                </Badge>
+                                {location && location.rack_number !== 'Unassigned' && (
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    icon={Navigation}
+                                    aria-label={`Navigate to copy ${copy.accession_number}`}
+                                    onClick={(event) =>
+                                      handleFindThisCopy(event, book, copy)
+                                    }
+                                  >
+                                    Find this copy
+                                  </Button>
+                                )}
+                                {copy.status === 'Available' && (
+                                  <Button
+                                    variant="teal"
+                                    size="sm"
+                                    disabled={borrowingCopyId === copy.id}
+                                    onClick={(event) => handleBorrow(event, book, copy)}
+                                  >
+                                    {borrowingCopyId === copy.id ? 'Issuing…' : 'Borrow this copy'}
+                                  </Button>
+                                )}
+                              </div>
+                            );
+                          })}
+                          </div>
+                        </details>
+                      )}
                       {book.subject && (
                         <p className="mt-2 line-clamp-2 text-xs text-slate-400">
                           Subject: {book.subject}
@@ -452,14 +579,16 @@ export function BookSearch() {
                         Details
                       </Button>
 
-                      {book.availableCopyId && (
+                      {book.availableCopy && (
                         <Button
                           variant="teal"
                           size="sm"
-                          disabled={borrowingBookId === book.id}
-                          onClick={(e) => handleBorrow(e, book)}
+                          disabled={borrowingCopyId === book.availableCopy.id}
+                          onClick={(e) => handleBorrow(e, book, book.availableCopy)}
                         >
-                          {borrowingBookId === book.id ? 'Issuing…' : 'Borrow'}
+                          {borrowingCopyId === book.availableCopy.id
+                            ? 'Issuing…'
+                            : `Borrow ${book.availableCopy.accession_number}`}
                         </Button>
                       )}
 
@@ -471,7 +600,7 @@ export function BookSearch() {
                           </Badge>
                         ) : (
                           <Button
-                            variant={dueStatus?.isDueSoon ? 'teal' : 'violet'}
+                            variant="violet"
                             size="sm"
                             icon={Send}
                             onClick={(e) => handleOpenRequestModal(e, book)}

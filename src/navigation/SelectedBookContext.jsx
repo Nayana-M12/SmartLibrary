@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { SelectedBookContext } from './useSelectedBook';
 import { apiRequest } from '../utils/api';
+import { groupCatalogBooks } from '../utils/catalogGrouping';
 
 /**
  * Shared catalog state connecting Book Search, Book Details, and navigation.
@@ -9,6 +10,9 @@ export function SelectedBookProvider({ children }) {
   const [books, setBooks] = useState([]);
   const [catalogLoading, setCatalogLoading] = useState(true);
   const [catalogError, setCatalogError] = useState('');
+  const [categories, setCategories] = useState([]);
+  const [categoriesLoading, setCategoriesLoading] = useState(true);
+  const [categoriesError, setCategoriesError] = useState('');
   const [selectedBook, setSelectedBook] = useState(null);
   const [requests, setRequests] = useState([]);
 
@@ -16,38 +20,32 @@ export function SelectedBookProvider({ children }) {
     setCatalogLoading(true);
     setCatalogError('');
     try {
-      const [catalog, copies, categories, locations] = await Promise.all([
-        apiRequest('/books/'),
-        apiRequest('/book-copies/'),
-        apiRequest('/categories/'),
-        apiRequest('/library-locations/'),
-      ]);
-      const categoryNames = new Map(
-        categories.map((category) => [category.id, category.name]),
-      );
-      const locationRecords = new Map(
-        locations.map((location) => [location.id, location]),
-      );
-      const copiesByBook = new Map();
-      copies.forEach((copy) => {
-        const group = copiesByBook.get(copy.book_id) || [];
-        group.push(copy);
-        copiesByBook.set(copy.book_id, group);
-      });
-
-      setBooks(
-        catalog.map((book) => {
-          const bookCopies = copiesByBook.get(book.id) || [];
-          const location = locationRecords.get(book.library_location_id);
+      const catalog = await apiRequest('/books/catalog');
+      const enrichedBooks = catalog.map((book) => {
+          const bookCopies = book.copies || [];
           const availableCopies = bookCopies.filter(
             (copy) => copy.status === 'Available',
           );
           const issuedCopies = bookCopies.filter(
             (copy) => copy.status === 'Issued',
           );
+          const assignedAvailableCopy = availableCopies.find((copy) => {
+            const copyLocation = copy.location;
+            return Boolean(
+              copyLocation &&
+                copyLocation.rack_number !== 'Unassigned' &&
+                copyLocation.shelf_number !== 'Unassigned',
+            );
+          });
+          const preferredCopy =
+            assignedAvailableCopy || availableCopies[0] || bookCopies[0] || null;
+          const location = preferredCopy?.location || null;
+          const assignedLocation = location &&
+            location.rack_number !== 'Unassigned' &&
+            location.shelf_number !== 'Unassigned';
           return {
             ...book,
-            category: categoryNames.get(book.category_id) || 'Uncategorized',
+            category: book.category_name || 'Uncategorized',
             availability:
               availableCopies.length > 0
                 ? 'Available'
@@ -57,8 +55,16 @@ export function SelectedBookProvider({ children }) {
             availableCopies: availableCopies.length,
             issuedCopies: issuedCopies.length,
             availableCopyId: availableCopies[0]?.id || null,
+            availableCopy: availableCopies[0] || null,
+            copyLocations: bookCopies.map((copy) => ({
+              id: copy.id,
+              book_id: copy.book_id,
+              accession_number: copy.accession_number,
+              status: copy.status,
+              location: copy.location,
+            })),
             accessionNumbers: bookCopies.map((copy) => copy.accession_number),
-            floor: location && location.location_id !== 'DATASET-UNASSIGNED'
+            floor: assignedLocation
               ? location.floor_number === 0
                 ? 'Ground Floor'
                 : location.floor_number === 1
@@ -66,12 +72,12 @@ export function SelectedBookProvider({ children }) {
                   : location.floor_number === 2
                     ? 'Second Floor'
                     : `Floor ${location.floor_number}`
-              : '',
-            rack: location?.rack_number || '',
-            shelf: location?.shelf_number || '',
+              : 'Unassigned',
+            rack: assignedLocation ? location.rack_number : 'Unassigned',
+            shelf: assignedLocation ? location.shelf_number : 'Unassigned',
           };
-        }),
-      );
+        });
+      setBooks(groupCatalogBooks(enrichedBooks));
     } catch (error) {
       setCatalogError(error.message);
     } finally {
@@ -79,9 +85,22 @@ export function SelectedBookProvider({ children }) {
     }
   }, []);
 
+  const refreshCategories = useCallback(async () => {
+    setCategoriesLoading(true);
+    setCategoriesError('');
+    try {
+      setCategories(await apiRequest('/categories/'));
+    } catch (error) {
+      setCategoriesError(error.message || 'Could not load library categories.');
+    } finally {
+      setCategoriesLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     refreshBooks();
-  }, [refreshBooks]);
+    refreshCategories();
+  }, [refreshBooks, refreshCategories]);
 
   const selectBook = useCallback((book) => {
     setSelectedBook(book || null);
@@ -98,15 +117,16 @@ export function SelectedBookProvider({ children }) {
   }, []);
 
   const hasPendingRequest = useCallback(
-    (bookId) =>
-      Boolean(
-        bookId &&
-          requests.some(
-            (req) =>
-              Number(req.book_id) === Number(bookId) &&
-              req.status === 'Pending',
-          ),
-      ),
+    (bookOrId) => {
+      const bookIds = Array.isArray(bookOrId?.bookIds)
+        ? bookOrId.bookIds.map(Number)
+        : [Number(bookOrId?.id ?? bookOrId)];
+      return requests.some(
+        (request) =>
+          bookIds.includes(Number(request.book_id)) &&
+          request.status === 'Pending',
+      );
+    },
     [requests],
   );
 
@@ -140,15 +160,22 @@ export function SelectedBookProvider({ children }) {
   }, []);
 
   const borrowBook = useCallback(
-    async (book) => {
-      if (!book?.availableCopyId) {
+    async (book, requestedCopyId = book?.availableCopyId) => {
+      const selectedCopy = book?.copyLocations?.find(
+        (copy) => Number(copy.id) === Number(requestedCopyId),
+      );
+      if (!requestedCopyId || !selectedCopy) {
         throw new Error('There is no available copy to borrow.');
       }
-      await apiRequest('/book-issues/', {
+      if (selectedCopy.status !== 'Available') {
+        throw new Error('That physical copy is no longer available. Refresh the catalog and choose another copy.');
+      }
+      const issue = await apiRequest('/book-issues/', {
         method: 'POST',
-        body: JSON.stringify({ book_copy_id: book.availableCopyId }),
+        body: JSON.stringify({ book_copy_id: Number(requestedCopyId) }),
       });
       await refreshBooks();
+      return issue;
     },
     [refreshBooks],
   );
@@ -160,6 +187,10 @@ export function SelectedBookProvider({ children }) {
         catalogLoading,
         catalogError,
         refreshBooks,
+        categories,
+        categoriesLoading,
+        categoriesError,
+        refreshCategories,
         borrowBook,
         selectedBook,
         selectBook,

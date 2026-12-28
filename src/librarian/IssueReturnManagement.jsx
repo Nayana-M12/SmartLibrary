@@ -8,15 +8,17 @@ import { Badge } from '../components/ui/Badge';
 import { Select } from '../components/ui/FormField';
 import { apiRequest } from '../utils/api';
 import { getTodayISO } from '../utils/dueDateUtils';
+import { useToast } from '../components/ui/useToast';
 
 export function IssueReturnManagement() {
+  const { showToast } = useToast();
   const [issues, setIssues] = useState([]);
   const [filter, setFilter] = useState('all');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [busyIssueId, setBusyIssueId] = useState(null);
 
   const loadIssues = useCallback(async () => {
-    setError('');
     try {
       const [issueRecords, copies, books] = await Promise.all([
         apiRequest('/book-issues/'),
@@ -38,6 +40,7 @@ export function IssueReturnManagement() {
           };
         }),
       );
+      setError('');
     } catch (loadError) {
       setError(loadError.message);
     } finally {
@@ -48,6 +51,29 @@ export function IssueReturnManagement() {
   useEffect(() => {
     loadIssues();
   }, [loadIssues]);
+
+  const returnIssue = async (issue) => {
+    setBusyIssueId(issue.id);
+    try {
+      await apiRequest(`/book-issues/${issue.id}/staff-return`, {
+        method: 'POST',
+      });
+      showToast({
+        title: 'Copy returned',
+        description: `"${issue.bookTitle}" (${issue.accessionNumber}) is available again.`,
+        tone: 'success',
+      });
+      await loadIssues();
+    } catch (returnError) {
+      showToast({
+        title: 'Could not process return',
+        description: returnError.message,
+        tone: 'warning',
+      });
+    } finally {
+      setBusyIssueId(null);
+    }
+  };
 
   const filteredIssues = useMemo(
     () =>
@@ -81,6 +107,24 @@ export function IssueReturnManagement() {
       ),
     },
     { key: 'return_date', label: 'Return Date' },
+    {
+      key: 'actions',
+      label: 'Actions',
+      align: 'right',
+      render: (issue) =>
+        issue.status === 'Issued' ? (
+          <Button
+            variant="teal"
+            size="sm"
+            disabled={busyIssueId === issue.id}
+            onClick={() => returnIssue(issue)}
+          >
+            {busyIssueId === issue.id ? 'Returning…' : 'Process return'}
+          </Button>
+        ) : (
+          '—'
+        ),
+    },
   ];
 
   return (
@@ -105,7 +149,7 @@ export function IssueReturnManagement() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-xs text-slate-400">
             <AlertCircle className="h-4 w-4 text-cyan-400" />
-            <span>Staff issue/return actions are not exposed by the current API.</span>
+            <span>Librarians can process active returns. Issue dates and due dates come from the backend.</span>
           </div>
           <Select
             aria-label="Filter circulation records"

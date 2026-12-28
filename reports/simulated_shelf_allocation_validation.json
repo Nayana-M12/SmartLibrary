@@ -1,0 +1,279 @@
+{
+  "allocation_type": "simulated demonstration placement; not verified real-world inventory",
+  "algorithm": "category, natural call-number, title, author, edition, ISBN, and book ID order; contiguous balanced shelf partitions; copies of each book kept together",
+  "periodical_detection": "category, item type, collection code, title, and subject keyword match for periodical/journal/magazine/newspaper/newsletter/serial",
+  "source_snapshot_sha256": "c07f87fa8df79d6f97a9719faf150607ff9e1cbca38ce86e6bf2bbc741a01129",
+  "preview_csv_sha256": "c1b959868b12a7da3c12514ee41253dd31c2335c8a460f4a58efe574862da265",
+  "preview_csv": "reports\\simulated_shelf_allocation_preview.csv",
+  "validation": {
+    "copy_count_is_5000": true,
+    "all_copy_ids_included_once": true,
+    "all_accessions_included_once": true,
+    "all_locations_are_existing_ground_floor_shelves": true,
+    "general_collection_uses_racks_01_to_04": true,
+    "periodicals_use_racks_05_to_08": true,
+    "one_location_per_copy": true
+  },
+  "total_copies": 5000,
+  "general_collection_copies": 5000,
+  "periodical_copies": 0,
+  "periodicals_found": false,
+  "shelf_distribution": [
+    {
+      "floor_number": 0,
+      "rack_number": "R-01",
+      "shelf_number": "S-01",
+      "location_id": "G-R-01-S-01",
+      "copy_count": 313
+    },
+    {
+      "floor_number": 0,
+      "rack_number": "R-01",
+      "shelf_number": "S-02",
+      "location_id": "G-R-01-S-02",
+      "copy_count": 309
+    },
+    {
+      "floor_number": 0,
+      "rack_number": "R-01",
+      "shelf_number": "S-03",
+      "location_id": "G-R-01-S-03",
+      "copy_count": 308
+    },
+    {
+      "floor_number": 0,
+      "rack_number": "R-01",
+      "shelf_number": "S-04",
+      "location_id": "G-R-01-S-04",
+      "copy_count": 316
+    },
+    {
+      "floor_number": 0,
+      "rack_number": "R-02",
+      "shelf_number": "S-01",
+      "location_id": "G-R-02-S-01",
+      "copy_count": 317
+    },
+    {
+      "floor_number": 0,
+      "rack_number": "R-02",
+      "shelf_number": "S-02",
+      "location_id": "G-R-02-S-02",
+      "copy_count": 288
+    },
+    {
+      "floor_number": 0,
+      "rack_number": "R-02",
+      "shelf_number": "S-03",
+      "location_id": "G-R-02-S-03",
+      "copy_count": 357
+    },
+    {
+      "floor_number": 0,
+      "rack_number": "R-02",
+      "shelf_number": "S-04",
+      "location_id": "G-R-02-S-04",
+      "copy_count": 283
+    },
+    {
+      "floor_number": 0,
+      "rack_number": "R-03",
+      "shelf_number": "S-01",
+      "location_id": "G-R-03-S-01",
+      "copy_count": 327
+    },
+    {
+      "floor_number": 0,
+      "rack_number": "R-03",
+      "shelf_number": "S-02",
+      "location_id": "G-R-03-S-02",
+      "copy_count": 314
+    },
+    {
+      "floor_number": 0,
+      "rack_number": "R-03",
+      "shelf_number": "S-03",
+      "location_id": "G-R-03-S-03",
+      "copy_count": 307
+    },
+    {
+      "floor_number": 0,
+      "rack_number": "R-03",
+      "shelf_number": "S-04",
+      "location_id": "G-R-03-S-04",
+      "copy_count": 319
+    },
+    {
+      "floor_number": 0,
+      "rack_number": "R-04",
+      "shelf_number": "S-01",
+      "location_id": "G-R-04-S-01",
+      "copy_count": 304
+    },
+    {
+      "floor_number": 0,
+      "rack_number": "R-04",
+      "shelf_number": "S-02",
+      "location_id": "G-R-04-S-02",
+      "copy_count": 311
+    },
+    {
+      "floor_number": 0,
+      "rack_number": "R-04",
+      "shelf_number": "S-03",
+      "location_id": "G-R-04-S-03",
+      "copy_count": 314
+    },
+    {
+      "floor_number": 0,
+      "rack_number": "R-04",
+      "shelf_number": "S-04",
+      "location_id": "G-R-04-S-04",
+      "copy_count": 313
+    },
+    {
+      "floor_number": 0,
+      "rack_number": "R-05",
+      "shelf_number": "S-01",
+      "location_id": "G-R-05-S-01",
+      "copy_count": 0
+    },
+    {
+      "floor_number": 0,
+      "rack_number": "R-05",
+      "shelf_number": "S-02",
+      "location_id": "G-R-05-S-02",
+      "copy_count": 0
+    },
+    {
+      "floor_number": 0,
+      "rack_number": "R-05",
+      "shelf_number": "S-03",
+      "location_id": "G-R-05-S-03",
+      "copy_count": 0
+    },
+    {
+      "floor_number": 0,
+      "rack_number": "R-05",
+      "shelf_number": "S-04",
+      "location_id": "G-R-05-S-04",
+      "copy_count": 0
+    },
+    {
+      "floor_number": 0,
+      "rack_number": "R-06",
+      "shelf_number": "S-01",
+      "location_id": "G-R-06-S-01",
+      "copy_count": 0
+    },
+    {
+      "floor_number": 0,
+      "rack_number": "R-06",
+      "shelf_number": "S-02",
+      "location_id": "G-R-06-S-02",
+      "copy_count": 0
+    },
+    {
+      "floor_number": 0,
+      "rack_number": "R-06",
+      "shelf_number": "S-03",
+      "location_id": "G-R-06-S-03",
+      "copy_count": 0
+    },
+    {
+      "floor_number": 0,
+      "rack_number": "R-06",
+      "shelf_number": "S-04",
+      "location_id": "G-R-06-S-04",
+      "copy_count": 0
+    },
+    {
+      "floor_number": 0,
+      "rack_number": "R-07",
+      "shelf_number": "S-01",
+      "location_id": "G-R-07-S-01",
+      "copy_count": 0
+    },
+    {
+      "floor_number": 0,
+      "rack_number": "R-07",
+      "shelf_number": "S-02",
+      "location_id": "G-R-07-S-02",
+      "copy_count": 0
+    },
+    {
+      "floor_number": 0,
+      "rack_number": "R-07",
+      "shelf_number": "S-03",
+      "location_id": "G-R-07-S-03",
+      "copy_count": 0
+    },
+    {
+      "floor_number": 0,
+      "rack_number": "R-07",
+      "shelf_number": "S-04",
+      "location_id": "G-R-07-S-04",
+      "copy_count": 0
+    },
+    {
+      "floor_number": 0,
+      "rack_number": "R-08",
+      "shelf_number": "S-01",
+      "location_id": "G-R-08-S-01",
+      "copy_count": 0
+    },
+    {
+      "floor_number": 0,
+      "rack_number": "R-08",
+      "shelf_number": "S-02",
+      "location_id": "G-R-08-S-02",
+      "copy_count": 0
+    },
+    {
+      "floor_number": 0,
+      "rack_number": "R-08",
+      "shelf_number": "S-03",
+      "location_id": "G-R-08-S-03",
+      "copy_count": 0
+    },
+    {
+      "floor_number": 0,
+      "rack_number": "R-08",
+      "shelf_number": "S-04",
+      "location_id": "G-R-08-S-04",
+      "copy_count": 0
+    }
+  ],
+  "rack_distribution": {
+    "R-01": 1246,
+    "R-02": 1245,
+    "R-03": 1267,
+    "R-04": 1242,
+    "R-05": 0,
+    "R-06": 0,
+    "R-07": 0,
+    "R-08": 0
+  },
+  "category_distribution": {
+    "AIT-AE": 388,
+    "AIT-AU": 135,
+    "AIT-BT": 109,
+    "AIT-CS": 737,
+    "AIT-CTM": 184,
+    "AIT-CV": 988,
+    "AIT-EC": 311,
+    "AIT-EE": 629,
+    "AIT-IS": 392,
+    "AIT-MA": 179,
+    "AIT-ME": 386,
+    "AIT-MN": 10,
+    "AIT-MS": 30,
+    "AIT-MT": 339,
+    "AIT-PH": 18,
+    "Book Bank": 146,
+    "Issue Libr": 18,
+    "MAT": 1
+  },
+  "book_count": 311,
+  "call_number_copy_count": 5000
+}

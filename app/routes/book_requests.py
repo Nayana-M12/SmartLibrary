@@ -99,7 +99,12 @@ def create_book_request(
 ) -> BookRequestResponse:
     try:
         student = _lock_student(db, current_student.student_id)
-        book = db.query(Book).filter(Book.id == request_data.book_id).first()
+        book = (
+            db.query(Book)
+            .filter(Book.id == request_data.book_id)
+            .with_for_update()
+            .first()
+        )
         if book is None:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
