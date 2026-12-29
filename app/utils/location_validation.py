@@ -9,6 +9,16 @@ LOCATION_LAYOUT = {
         "racks": frozenset(range(1, 9)),
         "shelves": frozenset(range(1, 5)),
     },
+    1: {
+        "floor_name": "First Floor",
+        "racks": frozenset(range(1, 9)),
+        "shelves": frozenset(range(1, 5)),
+    },
+    2: {
+        "floor_name": "Second Floor",
+        "racks": frozenset(range(1, 9)),
+        "shelves": frozenset(range(1, 5)),
+    },
 }
 SUPPORTED_FLOOR_NUMBERS = frozenset(LOCATION_LAYOUT)
 _RACK_PATTERN = re.compile(r"^R-?(\d{1,2})$", re.IGNORECASE)
@@ -21,7 +31,7 @@ def normalize_rack_number(value: str) -> str:
         raise ValueError("Rack must use the configured R-01 format.")
     number = int(match.group(1))
     if not any(number in layout["racks"] for layout in LOCATION_LAYOUT.values()):
-        raise ValueError("Configured Ground Floor racks are R-01 through R-08.")
+        raise ValueError("Configured racks are R-01 through R-08.")
     return f"R-{number:02d}"
 
 
@@ -37,7 +47,11 @@ def normalize_shelf_number(value: str) -> str:
 
 def validate_floor_number(value: int) -> int:
     if value not in SUPPORTED_FLOOR_NUMBERS:
-        raise ValueError("Only configured floor 0 (Ground Floor) is available.")
+        available = ", ".join(
+            f"{number} ({layout['floor_name']})"
+            for number, layout in LOCATION_LAYOUT.items()
+        )
+        raise ValueError(f"Only configured floors are available: {available}.")
     return value
 
 

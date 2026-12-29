@@ -182,7 +182,22 @@ def _find_matching_book(
     return None, None
 
 
-def import_records(db: Session, records: list[dict[str, str]]) -> tuple[int, int]:
+def import_records(
+    db: Session,
+    records: list[dict[str, str]],
+    *,
+    commit: bool = True,
+) -> tuple[int, int]:
+    for record in records:
+        if not record["Barcode Number"].strip():
+            raise ValueError("An accession number is required for every copy.")
+        if not record["Title"].strip():
+            raise ValueError("A title is required for every imported book.")
+        if not record["Author"].strip():
+            raise ValueError(
+                f"Author is missing for accession {record['Barcode Number'].strip()}."
+            )
+
     category_names = {
         record["ccode"].strip() or "Book Bank" for record in records
     }
@@ -236,7 +251,7 @@ def import_records(db: Session, records: list[dict[str, str]]) -> tuple[int, int
             category_name = collection_code or "Book Bank"
             book = Book(
                 title=record["Title"].strip(),
-                author=record["Author"].strip() or "Unknown",
+                author=record["Author"].strip(),
                 isbn=record["ISBN"].strip() or None,
                 edition=record["Edition"].strip() or None,
                 publication_year=record["Year"].strip() or None,
@@ -297,7 +312,10 @@ def import_records(db: Session, records: list[dict[str, str]]) -> tuple[int, int
         existing_accessions.add(normalized_accession)
         new_copies += 1
 
-    db.commit()
+    if commit:
+        db.commit()
+    else:
+        db.flush()
     return new_books, new_copies
 
 

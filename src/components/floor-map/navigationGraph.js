@@ -123,8 +123,12 @@ export function findShortestPathAStar(graph, startId, goalId) {
  * (e.g., "Ground Floor", "ground", "Floor 0", "First Floor", "1", "Second Floor", "2").
  */
 export function normalizeFloorId(rawFloor) {
-  if (!rawFloor) return null;
+  if (rawFloor == null || String(rawFloor).trim() === '') return null;
   const val = String(rawFloor).trim().toLowerCase();
+  const numberedFloor = val.match(/^(?:floor\s*)?([0-2])$/);
+  if (numberedFloor) {
+    return ['ground', 'first', 'second'][Number(numberedFloor[1])];
+  }
   if (val === 'ground' || val.includes('ground') || val === '0' || val === 'g') {
     return 'ground';
   }
@@ -158,6 +162,12 @@ export function normalizeRackCode(rawRack) {
   return match ? `R${Number(match[1])}` : value;
 }
 
+export function formatRackCode(rawRack) {
+  const normalized = normalizeRackCode(rawRack);
+  const match = normalized.match(/^R(\d+)$/);
+  return match ? `R-${match[1].padStart(2, '0')}` : String(rawRack || '').trim();
+}
+
 /**
  * Normalizes shelf identifier (e.g., "S2" or "2").
  */
@@ -165,8 +175,14 @@ export function normalizeShelfId(rawShelf) {
   if (!rawShelf) return null;
   const val = String(rawShelf).trim().toUpperCase();
   const match = val.match(/^S-?0?([1-4])$/) || val.match(/^([1-4])$/);
-  if (match) return `S${match[1]}`;
-  return val;
+  return match ? `S${match[1]}` : null;
+}
+
+export function formatShelfId(rawShelf) {
+  const normalized = normalizeShelfId(rawShelf);
+  return normalized
+    ? `S-${normalized.slice(1).padStart(2, '0')}`
+    : String(rawShelf || '').trim();
 }
 
 /**
@@ -190,15 +206,34 @@ export function computeGraphNavigation(rawFloor, rawRack, rawShelf) {
   );
 
   if (!pathResult) return null;
+  const groundFloor = FLOOR_DEFINITIONS.ground;
+  const groundAccessPath =
+    floorId === 'ground'
+      ? pathResult
+      : findShortestPathAStar(
+          { ...groundFloor.graph, obstacles: groundFloor.racks },
+          groundFloor.graph.startNodeId,
+          'g-stairs',
+        );
+  if (!groundAccessPath) return null;
 
   const namedWaypoints = pathResult.nodes
     .map((n) => n.label)
+    .filter(Boolean);
+  const groundWaypoints = groundAccessPath.nodes
+    .map((node) => node.label)
     .filter(Boolean);
 
   const routeBreadcrumbs =
     floorId === 'ground'
       ? namedWaypoints
-      : ['Main Entrance (Ground Floor)', ...namedWaypoints];
+      : [
+          ...new Set([
+            'Main Entrance (Ground Floor)',
+            ...groundWaypoints,
+            ...namedWaypoints,
+          ]),
+        ];
   const routeWaypoints = [
     ...new Set(
       pathResult.nodes
@@ -215,7 +250,10 @@ export function computeGraphNavigation(rawFloor, rawRack, rawShelf) {
   } else {
     steps.push('Start at the Ground Floor Main Entrance.');
     steps.push(
-      `Walk along the Main Aisle to the Stairs & Lift hub and proceed up to the ${floor.name}.`,
+      'Follow the Ground Floor Main Aisle to the Stairs & Lift hub.',
+    );
+    steps.push(
+      `Take the stairs or lift to the ${floor.name}.`,
     );
     steps.push(
       `Exit the ${floor.name} Stairs & Lift hub onto the ${floor.name} Main Aisle.`,
@@ -248,8 +286,28 @@ export function computeGraphNavigation(rawFloor, rawRack, rawShelf) {
     rack,
     shelfId,
     isMultiFloor: floorId !== 'ground',
+    floorSegments:
+      floorId === 'ground'
+        ? [{ floorId: 'ground', nodes: pathResult.nodes }]
+        : [
+            { floorId: 'ground', nodes: groundAccessPath.nodes },
+            { floorId, nodes: pathResult.nodes },
+          ],
+    verticalTransition:
+      floorId === 'ground'
+        ? null
+        : {
+            fromFloorId: 'ground',
+            fromNodeId: 'g-stairs',
+            toFloorId: floorId,
+            toNodeId: floor.entryPoint.id,
+            via: 'Stairs & Lift',
+          },
     points: pathResult.nodes,
-    totalDistance: pathResult.totalDistance,
+    totalDistance:
+      floorId === 'ground'
+        ? pathResult.totalDistance
+        : groundAccessPath.totalDistance + pathResult.totalDistance,
     routeBreadcrumbs,
     steps,
   };

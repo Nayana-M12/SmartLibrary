@@ -4,7 +4,7 @@ Books retain a catalog-level location for compatibility. Each physical copy
 can also reference its own location when copies of one title are shelved apart.
 """
 
-from sqlalchemy import Integer, String
+from sqlalchemy import Integer, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
@@ -13,6 +13,14 @@ from app.database import Base
 class LibraryLocation(Base):
     # This model describes rows in the library_locations database table.
     __tablename__ = "library_locations"
+    __table_args__ = (
+        UniqueConstraint(
+            "floor_number",
+            "rack_number",
+            "shelf_number",
+            name="uq_library_locations_floor_rack_shelf",
+        ),
+    )
 
     # MySQL assigns the next integer ID when a new location is added.
     id: Mapped[int] = mapped_column(

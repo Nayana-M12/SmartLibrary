@@ -15,6 +15,7 @@ import {
 import { Button } from '../ui/Button';
 import { Badge } from '../ui/Badge';
 import { SHELF_LEVELS } from './floorLayouts';
+import { formatRackCode, formatShelfId } from './navigationGraph';
 import { getDueStatus } from '../../utils/dueDateUtils';
 
 export function NavigationInstructions({
@@ -61,6 +62,7 @@ export function NavigationInstructions({
 
   // Case 2: Book selected, but missing location metadata
   if (missingLocation || !navigation) {
+    const hasLocationMetadata = Boolean(book.floor && book.rack);
     return (
       <div className="rounded-2xl border border-amber-400/25 bg-slate-900/70 p-5 shadow-[0_8px_32px_rgba(0,0,0,0.45)] backdrop-blur-xl">
         <div className="flex items-start gap-3">
@@ -69,14 +71,29 @@ export function NavigationInstructions({
           </div>
           <div>
             <h4 className="text-sm font-semibold text-white">
-              Location information is not available for this book.
+              {hasLocationMetadata
+                ? 'This book location cannot be routed on the floor map.'
+                : 'Location information is not available for this book.'}
             </h4>
             <p className="mt-1 text-xs leading-relaxed text-slate-400">
-              Selected Book:{' '}
-              <span className="font-medium text-slate-200">
-                {book.title || 'Untitled Book'}
-              </span>
-              . Ensure Floor and Rack coordinates are assigned by a librarian.
+              {hasLocationMetadata ? (
+                <>
+                  Selected location:{' '}
+                  <span className="font-medium text-slate-200">
+                    {book.floor} · {formatRackCode(book.rack)}
+                    {book.shelf ? ` · ${formatShelfId(book.shelf)}` : ''}
+                  </span>
+                  . No alternate rack or destination was selected.
+                </>
+              ) : (
+                <>
+                  Selected Book:{' '}
+                  <span className="font-medium text-slate-200">
+                    {book.title || 'Untitled Book'}
+                  </span>
+                  . Ensure Floor and Rack coordinates are assigned by a librarian.
+                </>
+              )}
             </p>
           </div>
         </div>
@@ -176,6 +193,11 @@ export function NavigationInstructions({
           {book.author && (
             <p className="text-xs text-slate-400">{book.author}</p>
           )}
+          {book.selectedCopyAccession && (
+            <p className="text-xs text-cyan-200">
+              Accession {book.selectedCopyAccession}
+            </p>
+          )}
         </div>
       )}
 
@@ -200,15 +222,13 @@ export function NavigationInstructions({
           <div className="rounded-lg bg-slate-950/60 px-2.5 py-2">
             <span className="block text-[10px] text-slate-400">Rack</span>
             <span className="text-xs font-semibold text-cyan-300">
-            {`R-${navigation.rack.code.replace(/^R/i, '').padStart(2, '0')} (${navigation.rack.id})`}
+              {`${formatRackCode(navigation.rack.code)} (${navigation.rack.id})`}
             </span>
           </div>
           <div className="rounded-lg bg-slate-950/60 px-2.5 py-2">
             <span className="block text-[10px] text-slate-400">Shelf</span>
             <span className="text-xs font-semibold text-amber-300">
-              {navigation.shelfId
-                ? `S-${navigation.shelfId.replace(/^S/i, '').padStart(2, '0')}`
-                : '—'}
+              {formatShelfId(navigation.shelfId) || '—'}
             </span>
           </div>
         </div>

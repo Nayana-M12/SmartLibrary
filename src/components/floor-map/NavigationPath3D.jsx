@@ -2,7 +2,7 @@ import React from 'react';
 import { Html, Line } from '@react-three/drei';
 import { Quaternion, Vector3 } from 'three';
 import { FLOOR_DEFINITIONS } from './floorLayouts';
-import { findShortestPathAStar } from './navigationGraph';
+import { formatRackCode, formatShelfId } from './navigationGraph';
 import { FLOOR_ELEVATION, toScenePosition } from './library3dUtils';
 
 function RouteArrow({ from, to }) {
@@ -66,8 +66,8 @@ function RouteDestination({ position, rack, shelfId }) {
       </mesh>
       <Html position={[0, 0.46, 0]} center distanceFactor={10}>
         <span className="library-destination-marker">
-          {`R-${rack.code.replace(/^R/i, '').padStart(2, '0')}`}
-          {shelfId ? ` · ${shelfId.replace(/^S/i, 'S-')}` : ''}
+          {formatRackCode(rack.code)}
+          {shelfId ? ` · ${formatShelfId(shelfId)}` : ''}
         </span>
       </Html>
     </group>
@@ -82,28 +82,29 @@ export function NavigationPath3D({
   if (!navigation) return null;
 
   const floorId = navigation.floor.id;
-  const entranceFloor = FLOOR_DEFINITIONS.ground;
-  const entrancePath = findShortestPathAStar(
-    { ...entranceFloor.graph, obstacles: entranceFloor.racks },
-    entranceFloor.graph.startNodeId,
-    'g-stairs',
-  );
   const floorOnly = viewMode !== 'building';
-  const destinationPoints = navigation.points.map((point) =>
+  const destinationSegment = navigation.floorSegments?.find(
+    (segment) => segment.floorId === floorId,
+  );
+  const groundSegment = navigation.floorSegments?.find(
+    (segment) => segment.floorId === 'ground',
+  );
+  const destinationPoints = (destinationSegment?.nodes || navigation.points).map((point) =>
     toScenePosition(point, floorId, 0.12),
   );
-  const entrancePoints = (entrancePath?.nodes || []).map((point) =>
+  const entrancePoints = (groundSegment?.nodes || []).map((point) =>
     toScenePosition(point, 'ground', 0.12),
   );
   const stairsPosition = toScenePosition(
-    entranceFloor.graph.nodes['g-stairs'],
+    FLOOR_DEFINITIONS.ground.graph.nodes['g-stairs'],
     'ground',
     0.12,
   );
   const destinationStairs = toScenePosition(
-    FLOOR_DEFINITIONS[floorId].graph.nodes[
-      FLOOR_DEFINITIONS[floorId].entryPoint.id
-    ],
+    destinationSegment?.nodes?.[0] ||
+      FLOOR_DEFINITIONS[floorId].graph.nodes[
+        FLOOR_DEFINITIONS[floorId].entryPoint.id
+      ],
     floorId,
     0.12,
   );
@@ -189,10 +190,17 @@ export function NavigationPath3D({
         <>
           <Line
             points={destinationPoints}
-            color="#06b6d4"
-            lineWidth={5}
+            color="#38bdf8"
+            lineWidth={12}
             transparent
-            opacity={floorOnly || selectedFloorId === floorId ? 1 : 0.58}
+            opacity={floorOnly || selectedFloorId === floorId ? 0.45 : 0.28}
+          />
+          <Line
+            points={destinationPoints}
+            color="#0284c7"
+            lineWidth={6}
+            transparent
+            opacity={floorOnly || selectedFloorId === floorId ? 1 : 0.7}
           />
           {destinationPoints.slice(0, -1).map((point, index) => (
             <RouteArrow

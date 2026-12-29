@@ -4,6 +4,7 @@ import unittest
 from pathlib import Path
 
 from sqlalchemy import create_engine, event
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
@@ -307,7 +308,6 @@ class CopyLocationTests(unittest.TestCase):
     def test_reject_invalid_location_assignments(self):
         invalid_locations = [
             {"location_id": "bad-floor", "floor_number": 3, "rack_number": "R-01", "shelf_number": "S-01"},
-            {"location_id": "unconfigured-floor", "floor_number": 1, "rack_number": "R-01", "shelf_number": "S-01"},
             {"location_id": "bad-rack", "floor_number": 0, "rack_number": "rack 1", "shelf_number": "S-01"},
             {"location_id": "unconfigured-rack", "floor_number": 0, "rack_number": "R-09", "shelf_number": "S-01"},
             {"location_id": "bad-shelf", "floor_number": 0, "rack_number": "R-01", "shelf_number": "S-05"},
@@ -317,6 +317,61 @@ class CopyLocationTests(unittest.TestCase):
             with self.subTest(location=data["location_id"]):
                 with self.assertRaises(ValueError):
                     LibraryLocationCreate(**data)
+
+    def test_accepts_upper_floor_locations_and_rejects_duplicate_coordinates(self):
+        first_floor = LibraryLocationCreate(
+            location_id="F1-R-01-S-01",
+            floor_number=1,
+            rack_number="R1",
+            shelf_number="S1",
+        )
+        second_floor = LibraryLocationCreate(
+            location_id="F2-R-01-S-01",
+            floor_number=2,
+            rack_number="R-01",
+            shelf_number="S-01",
+        )
+
+        self.assertEqual(first_floor.floor_number, 1)
+        self.assertEqual(first_floor.rack_number, "R-01")
+        self.assertEqual(second_floor.floor_number, 2)
+
+        self.create_location()
+        self.db.add(
+            LibraryLocation(
+                location_id="duplicate-ground-shelf",
+                floor_number=0,
+                rack_number="R-03",
+                shelf_number="S-02",
+            )
+        )
+        with self.assertRaises(IntegrityError):
+            self.db.commit()
+        self.db.rollback()
+
+    def test_importer_rejects_missing_author_without_fabricating_one(self):
+        record = {
+            "Barcode Number": "REVIEW-001",
+            "Title": "Author Review Book",
+            "Author": "",
+            "Edition": "",
+            "Year": "",
+            "Publisher": "",
+            "Place": "",
+            "Pages": "",
+            "ISBN": "",
+            "Callnumber": "",
+            "Item Type": "Book",
+            "price": "",
+            "ccode": "AIT-CS",
+            "Subject": "",
+        }
+
+        with self.assertRaisesRegex(ValueError, "Author is missing"):
+            import_records(self.db, [record])
+
+        self.assertEqual(self.db.query(Book).count(), 0)
+        self.assertEqual(self.db.query(BookCopy).count(), 0)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,250 @@
+{
+  "status": "verified",
+  "allocation_type": "simulated placement; physical shelf capacity unverified",
+  "capacity_basis": "user-approved 156-157 copies per shelf",
+  "backup_path": "D:\\SEM 5\\Mini_Project\\SmartLibrary\\backups\\smart_library_pre_ground_redistribution_20261229_224545.sql",
+  "backup_sha256": "d6a0da538e1c2aaac721707bc846f962d8572bbb5b76cfac4450ec79b124d07e",
+  "backup_size_bytes": 1146868,
+  "copy_count": 15569,
+  "ground_floor_copy_count": 5000,
+  "first_floor_copy_count": 2162,
+  "second_floor_copy_count": 8407,
+  "floor_copy_counts": {
+    "0": 5000,
+    "1": 2162,
+    "2": 8407
+  },
+  "ground_floor_shelf_distribution": [
+    {
+      "floor_number": 0,
+      "rack_number": "R-01",
+      "shelf_number": "S-01",
+      "location_id": "G-R-01-S-01",
+      "copy_count": 157
+    },
+    {
+      "floor_number": 0,
+      "rack_number": "R-01",
+      "shelf_number": "S-02",
+      "location_id": "G-R-01-S-02",
+      "copy_count": 156
+    },
+    {
+      "floor_number": 0,
+      "rack_number": "R-01",
+      "shelf_number": "S-03",
+      "location_id": "G-R-01-S-03",
+      "copy_count": 156
+    },
+    {
+      "floor_number": 0,
+      "rack_number": "R-01",
+      "shelf_number": "S-04",
+      "location_id": "G-R-01-S-04",
+      "copy_count": 156
+    },
+    {
+      "floor_number": 0,
+      "rack_number": "R-02",
+      "shelf_number": "S-01",
+      "location_id": "G-R-02-S-01",
+      "copy_count": 157
+    },
+    {
+      "floor_number": 0,
+      "rack_number": "R-02",
+      "shelf_number": "S-02",
+      "location_id": "G-R-02-S-02",
+      "copy_count": 156
+    },
+    {
+      "floor_number": 0,
+      "rack_number": "R-02",
+      "shelf_number": "S-03",
+      "location_id": "G-R-02-S-03",
+      "copy_count": 156
+    },
+    {
+      "floor_number": 0,
+      "rack_number": "R-02",
+      "shelf_number": "S-04",
+      "location_id": "G-R-02-S-04",
+      "copy_count": 156
+    },
+    {
+      "floor_number": 0,
+      "rack_number": "R-03",
+      "shelf_number": "S-01",
+      "location_id": "G-R-03-S-01",
+      "copy_count": 157
+    },
+    {
+      "floor_number": 0,
+      "rack_number": "R-03",
+      "shelf_number": "S-02",
+      "location_id": "G-R-03-S-02",
+      "copy_count": 156
+    },
+    {
+      "floor_number": 0,
+      "rack_number": "R-03",
+      "shelf_number": "S-03",
+      "location_id": "G-R-03-S-03",
+      "copy_count": 156
+    },
+    {
+      "floor_number": 0,
+      "rack_number": "R-03",
+      "shelf_number": "S-04",
+      "location_id": "G-R-03-S-04",
+      "copy_count": 156
+    },
+    {
+      "floor_number": 0,
+      "rack_number": "R-04",
+      "shelf_number": "S-01",
+      "location_id": "G-R-04-S-01",
+      "copy_count": 157
+    },
+    {
+      "floor_number": 0,
+      "rack_number": "R-04",
+      "shelf_number": "S-02",
+      "location_id": "G-R-04-S-02",
+      "copy_count": 156
+    },
+    {
+      "floor_number": 0,
+      "rack_number": "R-04",
+      "shelf_number": "S-03",
+      "location_id": "G-R-04-S-03",
+      "copy_count": 156
+    },
+    {
+      "floor_number": 0,
+      "rack_number": "R-04",
+      "shelf_number": "S-04",
+      "location_id": "G-R-04-S-04",
+      "copy_count": 156
+    },
+    {
+      "floor_number": 0,
+      "rack_number": "R-05",
+      "shelf_number": "S-01",
+      "location_id": "G-R-05-S-01",
+      "copy_count": 157
+    },
+    {
+      "floor_number": 0,
+      "rack_number": "R-05",
+      "shelf_number": "S-02",
+      "location_id": "G-R-05-S-02",
+      "copy_count": 156
+    },
+    {
+      "floor_number": 0,
+      "rack_number": "R-05",
+      "shelf_number": "S-03",
+      "location_id": "G-R-05-S-03",
+      "copy_count": 156
+    },
+    {
+      "floor_number": 0,
+      "rack_number": "R-05",
+      "shelf_number": "S-04",
+      "location_id": "G-R-05-S-04",
+      "copy_count": 156
+    },
+    {
+      "floor_number": 0,
+      "rack_number": "R-06",
+      "shelf_number": "S-01",
+      "location_id": "G-R-06-S-01",
+      "copy_count": 157
+    },
+    {
+      "floor_number": 0,
+      "rack_number": "R-06",
+      "shelf_number": "S-02",
+      "location_id": "G-R-06-S-02",
+      "copy_count": 156
+    },
+    {
+      "floor_number": 0,
+      "rack_number": "R-06",
+      "shelf_number": "S-03",
+      "location_id": "G-R-06-S-03",
+      "copy_count": 156
+    },
+    {
+      "floor_number": 0,
+      "rack_number": "R-06",
+      "shelf_number": "S-04",
+      "location_id": "G-R-06-S-04",
+      "copy_count": 156
+    },
+    {
+      "floor_number": 0,
+      "rack_number": "R-07",
+      "shelf_number": "S-01",
+      "location_id": "G-R-07-S-01",
+      "copy_count": 157
+    },
+    {
+      "floor_number": 0,
+      "rack_number": "R-07",
+      "shelf_number": "S-02",
+      "location_id": "G-R-07-S-02",
+      "copy_count": 156
+    },
+    {
+      "floor_number": 0,
+      "rack_number": "R-07",
+      "shelf_number": "S-03",
+      "location_id": "G-R-07-S-03",
+      "copy_count": 156
+    },
+    {
+      "floor_number": 0,
+      "rack_number": "R-07",
+      "shelf_number": "S-04",
+      "location_id": "G-R-07-S-04",
+      "copy_count": 156
+    },
+    {
+      "floor_number": 0,
+      "rack_number": "R-08",
+      "shelf_number": "S-01",
+      "location_id": "G-R-08-S-01",
+      "copy_count": 157
+    },
+    {
+      "floor_number": 0,
+      "rack_number": "R-08",
+      "shelf_number": "S-02",
+      "location_id": "G-R-08-S-02",
+      "copy_count": 156
+    },
+    {
+      "floor_number": 0,
+      "rack_number": "R-08",
+      "shelf_number": "S-03",
+      "location_id": "G-R-08-S-03",
+      "copy_count": 156
+    },
+    {
+      "floor_number": 0,
+      "rack_number": "R-08",
+      "shelf_number": "S-04",
+      "location_id": "G-R-08-S-04",
+      "copy_count": 156
+    }
+  ],
+  "ground_copy_ids_sha256": "192d061ad668508b49b11248febc476b8003c9b725baa32fa187d9a33f8670e4",
+  "copy_metadata_sha256": "ce5b008ba63c8180dd2eb8b14a8d5d30b420c3fe2ab246057f1e3834c5575f7f",
+  "book_metadata_sha256": "0aef28e04924f7f042c8618e78a944438bd58ae9f292197ce3372ce357bbff47",
+  "upper_floor_assignment_sha256_unchanged": true,
+  "accession_duplicates": 0,
+  "unassigned_copies": 0,
+  "orphaned_location_references": 0
+}

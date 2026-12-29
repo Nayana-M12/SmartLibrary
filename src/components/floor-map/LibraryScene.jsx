@@ -2,8 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import { Canvas, useThree } from '@react-three/fiber';
 import { Html, Line, OrbitControls } from '@react-three/drei';
 import { FLOOR_DEFINITIONS } from './floorLayouts';
-import { LIBRARY_MOCK_BOOKS, LIBRARY_SECTIONS } from './libraryMockData';
-import { normalizeFloorId, normalizeRackCode } from './navigationGraph';
+import { LIBRARY_SECTIONS } from './libraryMockData';
 import {
   FLOOR_ELEVATION,
   FLOOR_DEPTH_SCALE,
@@ -1065,11 +1064,6 @@ function FloorShell({
         {floor.racks.map((rack) => {
           const rackSelected =
             floorId === selectedFloorId && rack.id === selectedRackId;
-          const rackBooks = LIBRARY_MOCK_BOOKS.filter(
-            (book) =>
-              normalizeFloorId(book.floor) === floorId &&
-              normalizeRackCode(book.rack) === normalizeRackCode(rack.code),
-          );
           const sectionName =
             sections.find((section) => section.rackIds.includes(rack.id))
               ?.name || '';
@@ -1079,7 +1073,7 @@ function FloorShell({
               floorId={floorId}
               rack={rack}
               sectionName={sectionName}
-              books={rackBooks}
+              books={[]}
               selected={rackSelected}
               sectionHighlighted={
                 floorId === selectedFloorId && highlightedRacks.has(rack.id)

@@ -2,7 +2,11 @@ import React, { useMemo, useRef, useState } from 'react';
 import { Maximize2, Move, ZoomIn, ZoomOut } from 'lucide-react';
 import { FLOOR_DEFINITIONS, SHELF_LEVELS } from './floorLayouts';
 import { LIBRARY_SECTIONS } from './libraryMockData';
-import { computeGraphNavigation } from './navigationGraph';
+import {
+  computeGraphNavigation,
+  formatRackCode,
+  formatShelfId,
+} from './navigationGraph';
 
 const MIN_ZOOM = 0.75;
 const MAX_ZOOM = 2.2;
@@ -172,11 +176,11 @@ export function FloorMap({
               {navigation.floor.name}
             </span>
             <span className="rounded-md border border-cyan-400/20 bg-cyan-500/10 px-2 py-1 text-cyan-200">
-              {`Rack R-${navigation.rack.code.replace(/^R/i, '').padStart(2, '0')}`}
+              {`Rack ${formatRackCode(navigation.rack.code)}`}
             </span>
             {navigation.shelfId && (
               <span className="rounded-md border border-amber-400/20 bg-amber-500/10 px-2 py-1 text-amber-200">
-                {`Shelf S-${navigation.shelfId.replace(/^S/i, '').padStart(2, '0')}`}
+                {`Shelf ${formatShelfId(navigation.shelfId)}`}
               </span>
             )}
           </div>
@@ -632,7 +636,7 @@ export function FloorMap({
                     fontWeight="700"
                     fill={isSelected ? '#0e7490' : '#334155'}
                   >
-                    {`R-${rack.code.replace(/^R/i, '').padStart(2, '0')}`}
+                    {formatRackCode(rack.code)}
                   </text>
                 ) : (
                   <text
@@ -644,7 +648,7 @@ export function FloorMap({
                     fontWeight="700"
                     fill={isSelected ? '#0e7490' : '#334155'}
                   >
-                    {`R-${rack.code.replace(/^R/i, '').padStart(2, '0')}`}
+                    {formatRackCode(rack.code)}
                   </text>
                 )}
                 {SHELF_LEVELS.map((shelf, idx) => {
@@ -758,36 +762,13 @@ export function FloorMap({
                 points={polylinePoints}
                 fill="none"
                 stroke="#22d3ee"
-                strokeWidth="4"
+                strokeWidth="5"
                 strokeLinecap="round"
                 strokeLinejoin="round"
-                strokeDasharray="2 8"
                 markerMid="url(#route-arrow)"
                 markerEnd="url(#route-arrow)"
                 className="navigation-route"
               />
-              {navigation.points.slice(1, -1).map((point, index) => (
-                <g key={point.id || `${point.x}-${point.y}`}>
-                  <circle
-                    cx={point.x}
-                    cy={point.y}
-                    r="10"
-                    fill="#ffffff"
-                    stroke="#0891b2"
-                    strokeWidth="2"
-                  />
-                  <text
-                    x={point.x}
-                    y={point.y + 3.5}
-                    textAnchor="middle"
-                    fontSize="9"
-                    fontWeight="800"
-                    fill="#0e7490"
-                  >
-                    {index + 1}
-                  </text>
-                </g>
-              ))}
             </g>
           )}
 

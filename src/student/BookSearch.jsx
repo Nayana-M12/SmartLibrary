@@ -19,6 +19,7 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { Modal } from '../components/ui/Modal';
 import { useToast } from '../components/ui/useToast';
 import { useSelectedBook } from '../navigation/useSelectedBook';
+import { createSelectedCopyBook } from '../utils/bookCopyNavigation';
 import { normalizeFloorId } from '../components/floor-map/navigationGraph';
 import { getDueStatus } from '../utils/dueDateUtils';
 import { catalogBookMatchesQuery } from '../utils/catalogGrouping';
@@ -167,19 +168,15 @@ export function BookSearch() {
 
   const handleFindThisCopy = (event, book, copy) => {
     event.stopPropagation();
-    const location = copy.location;
-    if (!location || location.rack_number === 'Unassigned') return;
-    const selectedCopyBook = {
-      ...book,
-      floor:
-        location.floor_number === 0
-          ? 'Ground Floor'
-          : `Floor ${location.floor_number}`,
-      rack: location.rack_number,
-      shelf: location.shelf_number,
-      selectedCopyId: copy.id,
-      selectedCopyAccession: copy.accession_number,
-    };
+    const selectedCopyBook = createSelectedCopyBook(book, copy);
+    if (!selectedCopyBook) {
+      showToast({
+        title: 'This copy has no routable location',
+        description: 'A floor, rack, and shelf must be assigned before navigation can be shown.',
+        tone: 'warning',
+      });
+      return;
+    }
     selectBook(selectedCopyBook);
     navigate('/student/navigation', { state: { book: selectedCopyBook } });
   };

@@ -1,4 +1,5 @@
 import React from 'react';
+import { formatRackCode, formatShelfId } from './navigationGraph';
 import { BookMarked, MapPin } from 'lucide-react';
 
 export function BookLocationPanel({ book, navigation }) {
@@ -14,7 +15,7 @@ export function BookLocationPanel({ book, navigation }) {
               Your next discovery is waiting
             </p>
             <p className="mt-1 text-xs leading-relaxed text-slate-400">
-              Search the demo catalog to reveal a book&apos;s floor, section,
+              Search the live catalog to reveal a book&apos;s floor, section,
               rack, shelf, and route from the library entrance.
             </p>
           </div>
@@ -22,9 +23,6 @@ export function BookLocationPanel({ book, navigation }) {
       </section>
     );
   }
-
-  const rackNumber = navigation.rack.code.replace(/^R/i, '').padStart(2, '0');
-  const shelfNumber = (navigation.shelfId || '').replace(/^S/i, '').padStart(2, '0');
 
   return (
     <section className="library-info-panel">
@@ -48,8 +46,8 @@ export function BookLocationPanel({ book, navigation }) {
         {[
           ['Floor', navigation.floor.name],
           ['Section', book.section || book.category || 'Stacks'],
-          ['Rack', `R-${rackNumber}`],
-          ['Shelf', `S-${shelfNumber}`],
+          ['Rack', formatRackCode(navigation.rack.code)],
+          ['Shelf', formatShelfId(navigation.shelfId) || '—'],
         ].map(([label, value]) => (
           <div key={label} className="library-location-cell">
             <span>{label}</span>
@@ -59,6 +57,9 @@ export function BookLocationPanel({ book, navigation }) {
       </div>
       <p className="mt-3 flex items-center gap-1.5 text-[11px] text-slate-500">
         <MapPin className="h-3 w-3 text-emerald-400" />
+        {book.selectedCopyAccession
+          ? `Accession: ${book.selectedCopyAccession} · `
+          : ''}
         {`Book ID: ${book.bookId || book.id}`}
       </p>
     </section>

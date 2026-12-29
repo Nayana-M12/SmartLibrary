@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useCallback, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import {
   BookOpen,
   Box,
@@ -15,8 +15,18 @@ import { BookSearch } from './BookSearch';
 import { FloorSelector } from './FloorSelector';
 import { LibraryControls } from './LibraryControls';
 import { FLOOR_DEFINITIONS, SHELF_LEVELS } from './floorLayouts';
-import { LIBRARY_MOCK_BOOKS, LIBRARY_SECTIONS } from './libraryMockData';
-import { normalizeFloorId, normalizeRackCode } from './navigationGraph';
+import { LIBRARY_SECTIONS } from './libraryMockData';
+import {
+  formatRackCode,
+  formatShelfId,
+  normalizeFloorId,
+  normalizeShelfId,
+  resolveRackOnFloor,
+} from './navigationGraph';
+import {
+  createSelectedCopyBook,
+  getCopiesAtLocation,
+} from '../../utils/bookCopyNavigation';
 import './library3d.css';
 
 const LibraryScene = lazy(() =>
@@ -25,26 +35,54 @@ const LibraryScene = lazy(() =>
   })),
 );
 
+function getBookKey(book) {
+  if (!book) return 'browse';
+  const bookId = book.id || book.bookId || book.isbn || book.title;
+  return `${bookId}:${book.selectedCopyId ?? ''}`;
+}
+
 function RackDetailsPanel({
   selection,
   selectedShelfId,
   onSelectShelf,
   onSelectBook,
   onClose,
+  catalogBooks,
+  catalogLoading,
+  catalogError,
 }) {
+  const [inventoryShelfId, setInventoryShelfId] = useState(selectedShelfId || '');
+  const [visibleCopyCount, setVisibleCopyCount] = useState(24);
+  const selectionKey = selection
+    ? `${selection.floorId}:${selection.rack.id}`
+    : '';
+  useEffect(() => {
+    setInventoryShelfId(selectedShelfId || '');
+    setVisibleCopyCount(24);
+  }, [selectionKey, selectedShelfId]);
+
   if (!selection) return null;
   const { floorId, rack } = selection;
   const floor = FLOOR_DEFINITIONS[floorId];
   const section = LIBRARY_SECTIONS[floorId].find((item) =>
     item.rackIds.includes(rack.id),
   );
-  const books = LIBRARY_MOCK_BOOKS.filter(
-    (book) =>
-      normalizeFloorId(book.floor) === floorId &&
-      normalizeRackCode(book.rack) === normalizeRackCode(rack.code),
-  );
-  const rackNumber = rack.code.replace(/^R/i, '').padStart(2, '0');
-
+  const rackCopies = getCopiesAtLocation(catalogBooks, floorId, rack.code);
+  const actualCollectionCodes = [
+    ...new Set(
+      rackCopies
+        .map(({ book }) => book.collection_code)
+        .filter((code) => typeof code === 'string' && code.trim()),
+    ),
+  ].sort();
+  const visibleShelfId = normalizeShelfId(inventoryShelfId);
+  const displayedCopies = visibleShelfId
+    ? rackCopies.filter(
+        ({ copy }) =>
+          normalizeShelfId(copy.location.shelf_number) === visibleShelfId,
+      )
+    : rackCopies;
+  const visibleCopies = displayedCopies.slice(0, visibleCopyCount);
   return (
     <section className="library-info-panel">
       <div className="flex items-start justify-between gap-3">
@@ -57,46 +95,77 @@ function RackDetailsPanel({
               RACK DETAILS
             </p>
             <h3 className="mt-1 text-base font-semibold text-white">
-              Rack R-{rackNumber} · {section?.name || 'Library Collection'}
+              Rack {formatRackCode(rack.code)}
             </h3>
             <p className="mt-1 text-xs text-slate-400">
               {floor.name} · {rack.aisleName} · {SHELF_LEVELS.length} shelf levels
             </p>
+            <p className="mt-1 text-[10px] text-slate-500">
+              Map bay label: {section?.name || 'Library Collection'}
+            </p>
+            <p className="mt-1 text-[10px] text-cyan-200">
+              Database collection codes:{' '}
+              {actualCollectionCodes.length
+                ? actualCollectionCodes.join(', ')
+                : 'No database inventory'}
+            </p>
           </div>
         </div>
-        <button
-          type="button"
-          className="library-control-button"
-          onClick={onClose}
-          aria-label="Close rack details"
-        >
-          <X className="h-4 w-4" />
-        </button>
+        {onClose && (
+          <button
+            type="button"
+            className="library-control-button"
+            onClick={onClose}
+            aria-label="Close rack details"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        )}
       </div>
+
+      {selection.isDestination && selectedShelfId && (
+        <p className="mt-3 text-xs text-cyan-100/80">
+          Destination: {formatRackCode(rack.code)} · {formatShelfId(selectedShelfId)}. Browsing another shelf here does not change this copy&apos;s route.
+        </p>
+      )}
 
       {selection.volumeLabel && (
         <p className="mt-3 rounded-lg border border-amber-300/20 bg-amber-300/[0.07] px-3 py-2 text-xs text-amber-100">
           Selected 3D spine: <strong>{selection.volumeLabel}</strong>. This
-          illustrative volume has no demo catalog record.
+          illustrative model is not a physical inventory record.
         </p>
       )}
 
       <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
         {SHELF_LEVELS.map((shelf) => {
-          const shelfBooks = books.filter(
-            (book) => String(book.shelf).toUpperCase() === shelf.id,
+          const shelfCopies = getCopiesAtLocation(
+            catalogBooks,
+            floorId,
+            rack.code,
+            shelf.id,
           );
           return (
             <button
               key={shelf.id}
               type="button"
-              onClick={() => onSelectShelf(shelf.id)}
-              aria-pressed={selectedShelfId === shelf.id}
-              className={`library-shelf-choice${selectedShelfId === shelf.id ? ' is-selected' : ''}`}
+              onClick={() => {
+                const nextShelfId =
+                  inventoryShelfId === shelf.id ? '' : shelf.id;
+                setInventoryShelfId(nextShelfId);
+                onSelectShelf?.(nextShelfId);
+              }}
+              aria-pressed={inventoryShelfId === shelf.id}
+              className={`library-shelf-choice${inventoryShelfId === shelf.id ? ' is-selected' : ''}`}
             >
               <strong>{shelf.id.replace(/^S/, 'S-0')}</strong>
               <span>{shelf.label.replace(/^Shelf S[1-4] /, '')}</span>
-              <small>{shelfBooks.length} demo title{shelfBooks.length === 1 ? '' : 's'}</small>
+              <small>
+                {catalogLoading
+                  ? 'Loading…'
+                  : catalogError
+                    ? 'Unavailable'
+                    : `${shelfCopies.length} physical cop${shelfCopies.length === 1 ? 'y' : 'ies'}`}
+              </small>
             </button>
           );
         })}
@@ -104,41 +173,59 @@ function RackDetailsPanel({
 
       <div className="mt-4 border-t border-white/[0.08] pt-3">
         <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400">
-          Books on {selectedShelfId ? selectedShelfId.replace(/^S/, 'Shelf S-0') : 'this rack'}
+          Physical copies on {inventoryShelfId ? `Shelf ${formatShelfId(inventoryShelfId)}` : 'this rack'}
         </p>
-        {books.filter(
-          (book) =>
-            !selectedShelfId ||
-            String(book.shelf).toUpperCase() === selectedShelfId,
-        ).length ? (
+        {catalogLoading ? (
+          <p className="mt-2 text-xs text-slate-400">Loading live inventory…</p>
+        ) : catalogError ? (
+          <p className="mt-2 text-xs text-amber-200">
+            Live inventory could not be loaded: {catalogError}
+          </p>
+        ) : displayedCopies.length ? (
           <div className="mt-2 space-y-1.5">
-            {books
-              .filter(
-                (book) =>
-                  !selectedShelfId ||
-                  String(book.shelf).toUpperCase() === selectedShelfId,
-              )
-              .map((book) => (
-                <button
-                  key={book.id}
-                  type="button"
-                  onClick={() => onSelectBook(book)}
-                  className="library-rack-book"
-                >
-                  <span className="min-w-0">
-                    <strong>{book.title}</strong>
-                    <small>{book.author}</small>
-                  </span>
-                  <span className="shrink-0 text-[10px] font-semibold text-cyan-200">
-                    {book.shelf.replace(/^S/, 'S-0')} · Find
-                  </span>
-                </button>
-              ))}
+            {visibleCopies.map(({ book, copy }) => (
+              <button
+                key={copy.id}
+                type="button"
+                onClick={() => {
+                  const selectedCopy = createSelectedCopyBook(book, copy);
+                  if (selectedCopy) onSelectBook(selectedCopy);
+                }}
+                className="library-rack-book"
+              >
+                <span className="min-w-0">
+                  <strong>{book.title}</strong>
+                  <small>
+                    {book.author || 'Author not listed'} · {copy.accession_number}
+                  </small>
+                </span>
+                <span className="shrink-0 text-right text-[10px] font-semibold text-cyan-200">
+                  {`${formatRackCode(copy.location.rack_number)} · ${formatShelfId(copy.location.shelf_number)}`}
+                  <br />
+                  {copy.status}
+                </span>
+              </button>
+            ))}
+            {displayedCopies.length > visibleCopies.length && (
+              <button
+                type="button"
+                onClick={() =>
+                  setVisibleCopyCount((count) => count + 24)
+                }
+                className="w-full rounded-lg px-3 py-2 text-xs font-medium text-cyan-200 hover:bg-white/[0.06]"
+              >
+                Show more ({visibleCopies.length} of {displayedCopies.length})
+              </button>
+            )}
           </div>
         ) : (
           <p className="mt-2 text-xs leading-relaxed text-slate-500">
-            No demo catalog titles are assigned to this shelf yet. The 3D
-            book spines are illustrative sample volumes.
+            No physical copies are assigned to this {inventoryShelfId ? 'shelf' : 'rack'}.
+          </p>
+        )}
+        {!catalogLoading && !catalogError && displayedCopies.length > 0 && (
+          <p className="mt-2 text-[10px] text-slate-500">
+            Live database inventory · 3D book spines are illustrative.
           </p>
         )}
       </div>
@@ -149,26 +236,36 @@ function RackDetailsPanel({
 export function Library3DMap({
   book,
   navigation,
+  floorId = 'ground',
+  browseSelection,
+  onSelectFloor,
+  onSelectLocation,
   missingLocation = false,
   isUnavailable = false,
   alreadyRequested = false,
   onSelectBook,
   onRaiseRequest,
+  catalogBooks = [],
+  catalogLoading = false,
+  catalogError = '',
 }) {
   const [floorSelection, setFloorSelection] = useState(null);
   const [rackSelection, setRackSelection] = useState(null);
   const [manualShelfId, setManualShelfId] = useState('');
-  const [viewMode, setViewMode] = useState(
-    book && navigation ? 'navigation' : 'floor',
-  );
+  const [viewSelection, setViewSelection] = useState(null);
   const [cameraControls, setCameraControls] = useState(null);
-  const bookKey = book
-    ? book.id || book.bookId || book.isbn || book.title
-    : 'browse';
+  const bookKey = getBookKey(book);
+  const viewMode =
+    viewSelection?.bookKey === bookKey
+      ? viewSelection.mode
+      : book && navigation
+        ? 'navigation'
+        : 'floor';
   const selectedFloorId =
-    floorSelection?.bookKey === bookKey
+    floorId ||
+    (floorSelection?.bookKey === bookKey
       ? floorSelection.floorId
-      : navigation?.floor.id || 'ground';
+      : navigation?.floor.id || 'ground');
 
   const handleControlsReady = useCallback((controls) => {
     setCameraControls(controls);
@@ -176,14 +273,47 @@ export function Library3DMap({
 
   const floorMatchesDestination = navigation?.floor.id === selectedFloorId;
   const activeFloor = navigation?.floor;
-  const activeRackSelection =
-    rackSelection?.floorId === selectedFloorId ? rackSelection : null;
+  const localRackSelection =
+    rackSelection?.bookKey === bookKey &&
+    rackSelection.floorId === selectedFloorId
+      ? rackSelection
+      : null;
+  const browseRack =
+    browseSelection?.floorId === selectedFloorId
+      ? resolveRackOnFloor(selectedFloorId, browseSelection.rackId)
+      : null;
+  const activeRackSelection = browseRack
+    ? {
+        floorId: selectedFloorId,
+        rack: browseRack,
+        volumeId:
+          localRackSelection?.rack.id === browseRack.id
+            ? localRackSelection.volumeId
+            : '',
+        volumeLabel:
+          localRackSelection?.rack.id === browseRack.id
+            ? localRackSelection.volumeLabel
+            : '',
+      }
+    : localRackSelection;
+  const destinationRackSelection =
+    floorMatchesDestination && navigation?.rack
+      ? {
+          floorId: selectedFloorId,
+          rack: navigation.rack,
+          isDestination: true,
+        }
+      : null;
+  const rackDetailsSelection =
+    activeRackSelection || destinationRackSelection;
   const selectedRackId =
     activeRackSelection?.rack.id ||
     (floorMatchesDestination ? navigation?.rack?.id : '') ||
     '';
   const selectedShelfId = activeRackSelection
-    ? manualShelfId
+    ? browseRack
+      ? normalizeShelfId(browseSelection.shelfNumber) || ''
+      : manualShelfId
     : floorMatchesDestination
       ? navigation?.shelfId || ''
       : '';
@@ -196,13 +326,8 @@ export function Library3DMap({
         section.rackIds.includes(activeRackSelection.rack.id),
       )?.name || ''
     : '';
-
   const handleSelectBook = (selectedBook) => {
-    const selectedBookKey =
-      selectedBook.id ||
-      selectedBook.bookId ||
-      selectedBook.isbn ||
-      selectedBook.title;
+    const selectedBookKey = getBookKey(selectedBook);
     const selectedBookFloor = normalizeFloorId(selectedBook.floor);
     if (selectedBookFloor) {
       setFloorSelection({
@@ -212,7 +337,7 @@ export function Library3DMap({
     }
     setRackSelection(null);
     setManualShelfId('');
-    setViewMode('navigation');
+    setViewSelection({ bookKey: selectedBookKey, mode: 'navigation' });
     onSelectBook?.(selectedBook);
   };
 
@@ -224,23 +349,37 @@ export function Library3DMap({
     volumeLabel = '',
   }) => {
     setFloorSelection({ bookKey, floorId });
-    setRackSelection({ floorId, rack, volumeId, volumeLabel });
+    setRackSelection({ bookKey, floorId, rack, volumeId, volumeLabel });
     setManualShelfId(shelfId);
-    setViewMode('floor');
+    setViewSelection({ bookKey, mode: 'floor' });
+    onSelectFloor?.(floorId);
+    onSelectLocation?.({
+      floorId,
+      rackId: rack.id,
+      shelfNumber: shelfId,
+    });
   };
 
   const handleManualShelfSelect = (shelfId) => {
-    setManualShelfId((current) => (current === shelfId ? '' : shelfId));
+    setManualShelfId(shelfId);
     setRackSelection((current) =>
       current ? { ...current, volumeId: '', volumeLabel: '' } : current,
     );
+    if (activeRackSelection) {
+      onSelectLocation?.({
+        floorId: selectedFloorId,
+        rackId: activeRackSelection.rack.id,
+        shelfNumber: shelfId,
+      });
+    }
   };
 
   const selectViewMode = (mode) => {
     if (mode === 'navigation' && navigation) {
       setFloorSelection({ bookKey, floorId: navigation.floor.id });
+      onSelectFloor?.(navigation.floor.id);
     }
-    setViewMode(mode);
+    setViewSelection({ bookKey, mode });
   };
 
   return (
@@ -255,28 +394,72 @@ export function Library3DMap({
             Smart Library 3D Map
           </h1>
           <p className="mt-1.5 max-w-2xl text-sm text-slate-400">
-            Explore a three-level library, find a book, and follow the route
-            straight to its shelf.
+            Explore a three-level library, find a physical copy, and follow its
+            route. Rack inventory is live; 3D book spines are illustrative.
           </p>
         </div>
-        <div className="flex w-fit items-center gap-2 rounded-full border border-emerald-400/20 bg-emerald-400/[0.07] px-3 py-1.5 text-[11px] text-emerald-200">
-          <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]" />
-          DEMO CATALOG · 3 FLOORS
+        <div
+          className={`flex w-fit items-center gap-2 rounded-full border px-3 py-1.5 text-[11px] ${
+            catalogError
+              ? 'border-amber-400/20 bg-amber-400/[0.07] text-amber-200'
+              : 'border-emerald-400/20 bg-emerald-400/[0.07] text-emerald-200'
+          }`}
+        >
+          <span
+            className={`h-1.5 w-1.5 rounded-full ${
+              catalogError ? 'bg-amber-400' : 'bg-emerald-400'
+            }`}
+          />
+          {catalogLoading
+            ? 'LOADING INVENTORY'
+            : catalogError
+              ? 'INVENTORY UNAVAILABLE'
+              : 'LIVE INVENTORY · 3 FLOORS'}
         </div>
       </header>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
-        <BookSearch onSelectBook={handleSelectBook} selectedBook={book} />
+        <BookSearch
+          books={catalogBooks}
+          loading={catalogLoading}
+          error={catalogError}
+          onSelectBook={handleSelectBook}
+          selectedBook={book}
+        />
         <FloorSelector
           floorId={selectedFloorId}
           onSelectFloor={(floorId) => {
             setFloorSelection({ bookKey, floorId });
             setRackSelection(null);
             setManualShelfId('');
+            onSelectFloor?.(floorId);
           }}
           destinationFloorId={navigation?.floor?.id}
         />
       </div>
+      <p className="text-xs text-slate-400">
+        {catalogLoading
+          ? `Loading ${FLOOR_DEFINITIONS[selectedFloorId].name} inventory…`
+          : catalogError
+            ? `Live inventory unavailable: ${catalogError}`
+            : (() => {
+                const copyCount = FLOOR_DEFINITIONS[
+                  selectedFloorId
+                ].racks.reduce(
+                  (total, rack) =>
+                    total +
+                    getCopiesAtLocation(
+                      catalogBooks,
+                      selectedFloorId,
+                      rack.code,
+                    ).length,
+                  0,
+                );
+                return copyCount === 0
+                  ? `No physical copies are currently assigned to ${FLOOR_DEFINITIONS[selectedFloorId].name}. Its layout remains available to explore.`
+                  : `${FLOOR_DEFINITIONS[selectedFloorId].name}: ${copyCount.toLocaleString()} physical copies`;
+              })()}
+      </p>
 
       <section className="library-viewer overflow-hidden rounded-2xl border border-white/10 bg-slate-950/70 shadow-[0_20px_70px_rgba(0,0,0,0.35)]">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.07] bg-slate-900/60 px-4 py-3 sm:px-5">
@@ -297,7 +480,7 @@ export function Library3DMap({
                   ? 'Complete building overview · drag to orbit, scroll to zoom, right-drag to pan'
                   : viewMode === 'navigation' && floorMatchesDestination
                     ? 'Elevated floor view · walking route, rack and shelf highlighted'
-                    : 'Elevated isometric view · click a rack or book spine to inspect its location'}
+                    : 'Elevated isometric view · illustrative book spines; click a rack to inspect live inventory'}
               </p>
             </div>
           </div>
@@ -340,8 +523,7 @@ export function Library3DMap({
             <LibraryScene
               selectedFloorId={selectedFloorId}
               navigation={
-                viewMode === 'building' ||
-                (viewMode === 'navigation' && floorMatchesDestination)
+                viewMode === 'building' || floorMatchesDestination
                   ? navigation
                   : null
               }
@@ -396,11 +578,18 @@ export function Library3DMap({
       <div className="grid gap-4 xl:grid-cols-12">
         <div className="space-y-4 xl:col-span-7">
           <RackDetailsPanel
-            selection={activeRackSelection}
+            selection={rackDetailsSelection}
             selectedShelfId={selectedShelfId}
-            onSelectShelf={handleManualShelfSelect}
+            onSelectShelf={
+              activeRackSelection ? handleManualShelfSelect : undefined
+            }
             onSelectBook={handleSelectBook}
-            onClose={() => setRackSelection(null)}
+            onClose={
+              activeRackSelection ? () => setRackSelection(null) : undefined
+            }
+            catalogBooks={catalogBooks}
+            catalogLoading={catalogLoading}
+            catalogError={catalogError}
           />
           <BookLocationPanel book={book} navigation={navigation} />
           <MapLegend />

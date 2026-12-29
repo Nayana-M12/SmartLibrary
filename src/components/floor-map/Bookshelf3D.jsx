@@ -1,4 +1,5 @@
 import React from 'react';
+import { formatRackCode } from './navigationGraph';
 import { Html } from '@react-three/drei';
 import { SHELF_LEVELS } from './floorLayouts';
 import {
@@ -341,7 +342,7 @@ export function Bookshelf3D({
         <div
           className={`library-rack-sign${selected ? ' is-selected' : ''}${sectionHighlighted ? ' is-section-highlighted' : ''}`}
         >
-          <strong>{`R-${rack.code.replace(/^R/i, '').padStart(2, '0')}`}</strong>
+          <strong>{formatRackCode(rack.code)}</strong>
           {sectionName && <small>{sectionName}</small>}
         </div>
       </Html>
