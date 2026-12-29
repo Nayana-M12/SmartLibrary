@@ -23,7 +23,6 @@ import { StudentProfile } from '../student/StudentProfile';
 import { LibrarianDashboard } from '../librarian/LibrarianDashboard';
 import { BookManagement } from '../librarian/BookManagement';
 import { CopyLocationManagement } from '../librarian/CopyLocationManagement';
-import { QrBarcodeManagement } from '../librarian/QrBarcodeManagement';
 import { IssueReturnManagement } from '../librarian/IssueReturnManagement';
 import { RequestManagement } from '../librarian/RequestManagement';
 import { FloorManagement } from '../librarian/FloorManagement';
@@ -84,7 +83,6 @@ export function AppRouter() {
           <Route path="dashboard" element={<LibrarianDashboard />} />
           <Route path="books" element={<BookManagement />} />
           <Route path="copies" element={<CopyLocationManagement />} />
-          <Route path="qr-barcode" element={<QrBarcodeManagement />} />
           <Route path="circulation" element={<IssueReturnManagement />} />
           <Route path="rules" element={<LibraryRulesManagement />} />
           <Route path="requests" element={<RequestManagement />} />

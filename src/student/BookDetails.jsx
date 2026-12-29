@@ -281,7 +281,7 @@ export function BookDetails({ book: bookProp = null }) {
             {book?.accessionNumbers?.length > 0 && (
               <div className="mt-4 rounded-xl border border-white/10 bg-slate-950/55 p-3.5">
                 <h5 className="text-xs font-medium text-slate-400">
-                  Accession / Barcode Numbers
+                  Accession Numbers
                 </h5>
                 <p className="mt-1 break-words text-sm font-semibold text-white">
                   {book.accessionNumbers.join(', ')}

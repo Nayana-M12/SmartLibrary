@@ -7,7 +7,6 @@ import {
   LayoutDashboard,
   Layers,
   Library,
-  QrCode,
   Repeat,
   Search,
   Settings2,
@@ -77,12 +76,6 @@ export const LIBRARIAN_NAV_ITEMS = [
     path: '/librarian/copies',
     icon: BookCopy,
     title: 'Book Copy & Location Management',
-  },
-  {
-    label: 'QR & Barcode',
-    path: '/librarian/qr-barcode',
-    icon: QrCode,
-    title: 'QR Code & Barcode Management',
   },
   {
     label: 'Issue & Return',

@@ -5,7 +5,6 @@ import {
   BookMarked,
   Compass,
   GraduationCap,
-  QrCode,
   Search,
   ShieldCheck,
 } from 'lucide-react';
@@ -28,13 +27,6 @@ const SYSTEM_MODULES = [
     description:
       'Automatic book-linked 2D floor plans with shortest walkable corridor routes, rack highlighting, and multi-floor directions.',
     accent: 'text-teal-300 border-teal-400/25 bg-teal-500/15',
-  },
-  {
-    icon: QrCode,
-    title: 'QR & Barcode Workflows',
-    description:
-      'Dedicated librarian interfaces for physical copy IDs, QR/barcode generation, and camera scan screens.',
-    accent: 'text-violet-300 border-violet-400/25 bg-violet-500/15',
   },
 ];
 
@@ -127,8 +119,8 @@ export function WelcomePage() {
               </h2>
               <p className="mt-2 text-sm leading-relaxed text-slate-300">
                 Manage books and physical copies, assign floor/rack/shelf
-                placements, handle QR &amp; barcode workflows, process issue and
-                return circulation, and review student requests.
+                placements, process issue and return circulation, and review
+                student requests.
               </p>
             </div>
             <div className="mt-6 flex flex-wrap gap-3">
@@ -148,7 +140,7 @@ export function WelcomePage() {
         </div>
 
         {/* System Capabilities */}
-        <div className="mx-auto mt-12 grid w-full max-w-5xl gap-5 md:grid-cols-3">
+        <div className="mx-auto mt-12 grid w-full max-w-5xl gap-5 md:grid-cols-2">
           {SYSTEM_MODULES.map((mod) => {
             const Icon = mod.icon;
             return (

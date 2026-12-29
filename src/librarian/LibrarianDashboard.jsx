@@ -10,7 +10,6 @@ import {
   Library,
   PieChart,
   Plus,
-  QrCode,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, StatCard } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
@@ -70,19 +69,14 @@ export function LibrarianDashboard() {
               Library Operations &amp; Inventory Control
             </h2>
             <p className="max-w-2xl text-sm leading-relaxed text-slate-300">
-              Manage bibliographic records, physical copy placements, QR/barcode
-              identification, circulation queues, and multi-floor rack layouts.
+              Manage bibliographic records, physical copy placements,
+              circulation queues, and multi-floor rack layouts.
             </p>
           </div>
           <div className="flex flex-wrap gap-3 shrink-0">
             <Link to="/librarian/books">
               <Button variant="cyan" size="lg" icon={Plus}>
                 Manage Books
-              </Button>
-            </Link>
-            <Link to="/librarian/qr-barcode">
-              <Button variant="outline" size="lg" icon={QrCode}>
-                QR &amp; Barcode Desk
               </Button>
             </Link>
           </div>

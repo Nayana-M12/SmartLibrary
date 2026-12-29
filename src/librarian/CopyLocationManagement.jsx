@@ -426,7 +426,7 @@ export function CopyLocationManagement() {
                   accession_number: event.target.value,
                 }))
               }
-              placeholder="Unique accession / barcode"
+              placeholder="Unique accession number"
               error={errors.accession_number}
             />
           </FormField>
