@@ -10,6 +10,7 @@ from app.routes.books import router as books_router
 from app.routes.book_copies import router as book_copies_router
 from app.routes.book_issues import router as book_issues_router
 from app.routes.book_requests import router as book_requests_router
+from app.routes.notifications import router as notifications_router
 from app.routes.categories import router as categories_router
 from app.routes.library_locations import router as library_locations_router
 from app.routes.library_rules import router as library_rules_router
@@ -58,6 +59,7 @@ app.include_router(book_issues_router)
 
 # Register the student reservation endpoints.
 app.include_router(book_requests_router)
+app.include_router(notifications_router)
 
 # Register the category management endpoints.
 app.include_router(categories_router)

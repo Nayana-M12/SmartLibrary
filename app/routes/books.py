@@ -4,7 +4,7 @@ import re
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import Response
-from sqlalchemy import case, func, or_
+from sqlalchemy import and_, case, func, or_
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
@@ -164,15 +164,41 @@ def search_books(
 
     pattern = f"%{search_term}%"
     try:
+        active_issue_for_copy = (
+            db.query(BookIssue.id)
+            .filter(
+                BookIssue.book_copy_id == BookCopy.id,
+                BookIssue.status == "Issued",
+            )
+            .exists()
+        )
         copy_counts = (
             db.query(
                 BookCopy.book_id.label("book_id"),
                 func.count(BookCopy.id).label("total_copies"),
                 func.sum(
-                    case((BookCopy.status == "Available", 1), else_=0)
+                    case(
+                        (
+                            and_(
+                                BookCopy.status == "Available",
+                                ~active_issue_for_copy,
+                            ),
+                            1,
+                        ),
+                        else_=0,
+                    )
                 ).label("available_copies"),
                 func.sum(
-                    case((BookCopy.status == "Issued", 1), else_=0)
+                    case(
+                        (
+                            or_(
+                                BookCopy.status == "Issued",
+                                active_issue_for_copy,
+                            ),
+                            1,
+                        ),
+                        else_=0,
+                    )
                 ).label("issued_copies"),
             )
             .group_by(BookCopy.book_id)
@@ -233,11 +259,25 @@ def list_catalog_with_copies(db: Session = Depends(get_db)) -> list[dict[str, ob
             .order_by(Book.id)
             .all()
         )
+        active_issue_copy_ids = (
+            db.query(BookIssue.book_copy_id.label("copy_id"))
+            .filter(BookIssue.status == "Issued")
+            .distinct()
+            .subquery()
+        )
         copies = (
-            db.query(BookCopy, LibraryLocation)
+            db.query(
+                BookCopy,
+                LibraryLocation,
+                active_issue_copy_ids.c.copy_id,
+            )
             .outerjoin(
                 LibraryLocation,
                 LibraryLocation.id == BookCopy.library_location_id,
+            )
+            .outerjoin(
+                active_issue_copy_ids,
+                active_issue_copy_ids.c.copy_id == BookCopy.id,
             )
             .order_by(BookCopy.id)
             .all()
@@ -250,12 +290,12 @@ def list_catalog_with_copies(db: Session = Depends(get_db)) -> list[dict[str, ob
         ) from error
 
     copies_by_book: dict[int, list[dict[str, object]]] = {}
-    for copy, location in copies:
+    for copy, location, active_issue_copy_id in copies:
         copy_payload: dict[str, object] = {
             "id": copy.id,
             "book_id": copy.book_id,
             "accession_number": copy.accession_number,
-            "status": copy.status,
+            "status": "Issued" if active_issue_copy_id is not None else copy.status,
             "library_location_id": copy.library_location_id,
             "location": (
                 {

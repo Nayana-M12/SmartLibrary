@@ -41,9 +41,16 @@ export function LibrarianDashboard() {
           overdue: issues.filter(
             (issue) => issue.status === 'Issued' && issue.due_date < today,
           ).length,
-          pendingRequests: requests.filter(
-            (request) => request.status === 'Pending',
+          pendingRequests: requests.filter((request) =>
+            [
+              'Pending',
+              'Notified Borrower',
+              'Accepted Return',
+              'Awaiting Physical Return',
+              'Available for Requester',
+            ].includes(request.status),
           ).length,
+          bookRequests: requests,
         });
       })
       .catch((error) => {
@@ -131,6 +138,69 @@ export function LibrarianDashboard() {
           />
         </Link>
       </div>
+
+      <Card>
+        <CardHeader
+          title="Book Requests"
+          subtitle={
+            stats
+              ? `${stats.pendingRequests} active request(s), prioritized by the earliest borrower due date.`
+              : 'Loading current book requests…'
+          }
+          icon={Clock}
+          action={
+            <Link to="/librarian/requests">
+              <Button variant="outline" size="sm">
+                Open Book Requests
+              </Button>
+            </Link>
+          }
+        />
+        <CardContent>
+          {statsError ? (
+            <p className="text-sm text-amber-200">{statsError}</p>
+          ) : !stats ? (
+            <p className="text-sm text-slate-400">Loading requests…</p>
+          ) : stats.bookRequests.length === 0 ? (
+            <p className="text-sm text-slate-400">No book requests are currently recorded.</p>
+          ) : (
+            <div className="space-y-2">
+              {stats.bookRequests.slice(0, 5).map((request) => {
+                const priorityBorrower = request.borrowers?.[0];
+                return (
+                  <div
+                    key={request.id}
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-slate-950/45 px-3 py-2.5"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium text-white">
+                        {request.book_title}
+                      </p>
+                      <p className="text-xs text-slate-400">
+                        {request.student_name}
+                        {priorityBorrower
+                          ? ` · Priority borrower ${priorityBorrower.borrower_name} · due ${priorityBorrower.due_date}`
+                          : ' · No current borrower'}
+                      </p>
+                    </div>
+                    <Badge
+                      variant={
+                        request.status === 'Available for Requester'
+                          ? 'teal'
+                          : request.status === 'Declined'
+                            ? 'rose'
+                            : 'amber'
+                      }
+                    >
+                      {request.status}
+                    </Badge>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
       {/* Analytics Section with Subtle Empty Chart States */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">

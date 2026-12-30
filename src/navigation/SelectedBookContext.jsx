@@ -3,6 +3,14 @@ import { SelectedBookContext } from './useSelectedBook';
 import { apiRequest } from '../utils/api';
 import { groupCatalogBooks } from '../utils/catalogGrouping';
 
+const ACTIVE_REQUEST_STATUSES = new Set([
+  'Pending',
+  'Notified Borrower',
+  'Accepted Return',
+  'Awaiting Physical Return',
+  'Available for Requester',
+]);
+
 /**
  * Shared catalog state connecting Book Search, Book Details, and navigation.
  */
@@ -15,6 +23,7 @@ export function SelectedBookProvider({ children }) {
   const [categoriesError, setCategoriesError] = useState('');
   const [selectedBook, setSelectedBook] = useState(null);
   const [requests, setRequests] = useState([]);
+  const [borrowedBookIds, setBorrowedBookIds] = useState([]);
 
   const refreshBooks = useCallback(async () => {
     setCatalogLoading(true);
@@ -111,12 +120,26 @@ export function SelectedBookProvider({ children }) {
   }, []);
 
   const refreshRequests = useCallback(async () => {
-    const records = await apiRequest('/book-requests/my');
+    const [records, issues, copies] = await Promise.all([
+      apiRequest('/book-requests/my'),
+      apiRequest('/book-issues/my'),
+      apiRequest('/book-copies/'),
+    ]);
     setRequests(records);
+    const issuedCopyIds = new Set(
+      issues
+        .filter((issue) => issue.status === 'Issued')
+        .map((issue) => Number(issue.book_copy_id)),
+    );
+    setBorrowedBookIds(
+      copies
+        .filter((copy) => issuedCopyIds.has(Number(copy.id)))
+        .map((copy) => Number(copy.book_id)),
+    );
     return records;
   }, []);
 
-  const hasPendingRequest = useCallback(
+  const hasActiveRequest = useCallback(
     (bookOrId) => {
       const bookIds = Array.isArray(bookOrId?.bookIds)
         ? bookOrId.bookIds.map(Number)
@@ -124,10 +147,34 @@ export function SelectedBookProvider({ children }) {
       return requests.some(
         (request) =>
           bookIds.includes(Number(request.book_id)) &&
-          request.status === 'Pending',
+          ACTIVE_REQUEST_STATUSES.has(request.status),
       );
     },
     [requests],
+  );
+
+  const getActiveRequest = useCallback(
+    (bookOrId) => {
+      const bookIds = Array.isArray(bookOrId?.bookIds)
+        ? bookOrId.bookIds.map(Number)
+        : [Number(bookOrId?.id ?? bookOrId)];
+      return requests.find(
+        (request) =>
+          bookIds.includes(Number(request.book_id)) &&
+          ACTIVE_REQUEST_STATUSES.has(request.status),
+      ) || null;
+    },
+    [requests],
+  );
+
+  const hasActiveLoan = useCallback(
+    (bookOrId) => {
+      const bookIds = Array.isArray(bookOrId?.bookIds)
+        ? bookOrId.bookIds.map(Number)
+        : [Number(bookOrId?.id ?? bookOrId)];
+      return bookIds.some((bookId) => borrowedBookIds.includes(bookId));
+    },
+    [borrowedBookIds],
   );
 
   const raiseBookRequest = useCallback(
@@ -139,6 +186,7 @@ export function SelectedBookProvider({ children }) {
         method: 'POST',
         body: JSON.stringify({
           book_id: Number(book.id),
+          book_ids: (book.bookIds || [book.id]).map(Number),
           note: note.trim() || null,
         }),
       });
@@ -174,10 +222,30 @@ export function SelectedBookProvider({ children }) {
         method: 'POST',
         body: JSON.stringify({ book_copy_id: Number(requestedCopyId) }),
       });
-      await refreshBooks();
+      await Promise.all([refreshBooks(), refreshRequests()]);
       return issue;
     },
-    [refreshBooks],
+    [refreshBooks, refreshRequests],
+  );
+
+  const borrowRequestedCopy = useCallback(
+    async (request) => {
+      if (
+        request?.status !== 'Available for Requester' ||
+        !request.assigned_copy_id
+      ) {
+        throw new Error('This request does not have a copy ready to borrow.');
+      }
+      const issue = await apiRequest('/book-issues/', {
+        method: 'POST',
+        body: JSON.stringify({
+          book_copy_id: Number(request.assigned_copy_id),
+        }),
+      });
+      await Promise.all([refreshBooks(), refreshRequests()]);
+      return issue;
+    },
+    [refreshBooks, refreshRequests],
   );
 
   return (
@@ -199,7 +267,11 @@ export function SelectedBookProvider({ children }) {
         refreshRequests,
         raiseBookRequest,
         cancelRequest,
-        hasPendingRequest,
+        hasPendingRequest: hasActiveRequest,
+        hasActiveRequest,
+        getActiveRequest,
+        hasActiveLoan,
+        borrowRequestedCopy,
       }}
     >
       {children}

@@ -8,23 +8,40 @@ import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
 import { useSelectedBook } from '../navigation/useSelectedBook';
 import { useToast } from '../components/ui/useToast';
+import { apiRequest } from '../utils/api';
 
 const STATUS_BADGE_MAP = {
   Pending: 'amber',
-  Approved: 'teal',
-  Rejected: 'rose',
+  'Notified Borrower': 'amber',
+  'Accepted Return': 'teal',
+  'Awaiting Physical Return': 'amber',
+  'Available for Requester': 'teal',
+  Declined: 'rose',
+  Fulfilled: 'cyan',
   Cancelled: 'neutral',
+  Expired: 'neutral',
 };
 
 export function MyRequests() {
-  const { requests, refreshRequests, cancelRequest } = useSelectedBook();
+  const {
+    requests,
+    refreshRequests,
+    cancelRequest,
+    borrowRequestedCopy,
+  } = useSelectedBook();
   const { showToast } = useToast();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [busyRequestId, setBusyRequestId] = useState(null);
+  const [notifications, setNotifications] = useState([]);
 
   const loadRequests = useCallback(async () => {
     try {
-      await refreshRequests();
+      const [, ownNotifications] = await Promise.all([
+        refreshRequests(),
+        apiRequest('/notifications/'),
+      ]);
+      setNotifications(ownNotifications);
     } catch (loadError) {
       setError(loadError.message);
     } finally {
@@ -59,6 +76,26 @@ export function MyRequests() {
     }
   };
 
+  const handleBorrow = async (request) => {
+    setBusyRequestId(request.id);
+    try {
+      const issue = await borrowRequestedCopy(request);
+      showToast({
+        title: 'Book issued',
+        description: `"${request.book_title}" is due ${issue.due_date}.`,
+        tone: 'success',
+      });
+    } catch (borrowError) {
+      showToast({
+        title: 'Could not borrow requested book',
+        description: borrowError.message,
+        tone: 'warning',
+      });
+    } finally {
+      setBusyRequestId(null);
+    }
+  };
+
   const columns = [
     {
       key: 'book_title',
@@ -70,7 +107,13 @@ export function MyRequests() {
         </div>
       ),
     },
-    { key: 'request_date', label: 'Request Date' },
+    {
+      key: 'created_at',
+      label: 'Requested',
+      render: (row) => row.created_at
+        ? new Date(row.created_at).toLocaleString()
+        : row.request_date,
+    },
     {
       key: 'status',
       label: 'Status',
@@ -81,22 +124,60 @@ export function MyRequests() {
       ),
     },
     {
+          key: 'activity',
+          label: 'Recent Activity',
+          render: (row) => {
+            const activity = notifications
+              .filter((notification) => notification.request_id === row.id)
+              .slice(0, 3);
+            return activity.length ? (
+              <div className="space-y-1">
+                {activity.map((notification) => (
+                  <p key={notification.id} className="text-xs text-slate-400">
+                    <span className="font-medium text-slate-200">
+                      {notification.title}
+                    </span>
+                    {' · '}
+                    {new Date(notification.created_at).toLocaleString()}
+                  </p>
+                ))}
+              </div>
+            ) : <span className="text-xs text-slate-500">No updates yet</span>;
+          },
+    },
+    {
       key: 'actions',
       label: 'Actions',
       align: 'right',
       render: (row) =>
-        row.status === 'Pending' ? (
-          <Button
-            variant="ghost"
-            size="sm"
-            icon={Trash2}
-            onClick={() => handleCancel(row)}
-          >
-            Cancel
-          </Button>
-        ) : (
-          <span className="text-xs text-slate-500">—</span>
-        ),
+        <div className="flex justify-end gap-2">
+          {row.status === 'Available for Requester' && (
+            <Button
+              variant="teal"
+              size="sm"
+              disabled={busyRequestId === row.id}
+              onClick={() => handleBorrow(row)}
+            >
+              {busyRequestId === row.id ? 'Borrowing…' : 'Borrow Book'}
+            </Button>
+          )}
+          {[
+            'Pending',
+            'Notified Borrower',
+            'Accepted Return',
+            'Awaiting Physical Return',
+            'Available for Requester',
+          ].includes(row.status) ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={Trash2}
+              onClick={() => handleCancel(row)}
+            >
+              Cancel
+            </Button>
+          ) : null}
+        </div>,
     },
   ];
 

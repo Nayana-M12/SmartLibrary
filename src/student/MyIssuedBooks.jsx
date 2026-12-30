@@ -54,10 +54,10 @@ export function MyIssuedBooks() {
     try {
       await apiRequest(`/book-issues/${issue.id}/${action}`, { method: 'POST' });
       showToast({
-        title: action === 'return' ? 'Book returned' : 'Loan renewed',
+        title: action === 'return' ? 'Return notice sent' : 'Loan renewed',
         description:
           action === 'return'
-            ? `"${issue.bookTitle}" has been returned.`
+            ? `Please bring "${issue.bookTitle}" to the library desk. A librarian must confirm physical receipt.`
             : `The due date for "${issue.bookTitle}" has been extended.`,
         tone: 'success',
       });
@@ -109,7 +109,7 @@ export function MyIssuedBooks() {
               disabled={busyIssueId === row.id}
               onClick={() => updateIssue(row, 'return')}
             >
-              Return
+              Notify Librarian
             </Button>
           </div>
         ) : (

@@ -140,12 +140,19 @@ migrations/002_create_book_requests.sql
 migrations/003_add_dataset_book_metadata.sql
 migrations/004_allow_shared_isbn_and_copy_provenance.sql
 migrations/005_add_copy_level_locations.sql
+migrations/006_unique_floor_rack_shelf.sql
+migrations/007_book_request_return_coordination.sql
 ```
 
 Migration 005 adds a nullable `book_copies.library_location_id` foreign key to
 `library_locations.id`. Existing copies remain unassigned until their actual
 locations are confirmed. Apply migrations manually in order; do not run the
 importer until migration 004 and migration 005 have both completed.
+
+Migration 007 extends the existing book-request workflow with borrower
+responses, librarian-confirmed physical returns, request availability states,
+and persistent in-app notifications. Back up the database and apply it once,
+after migration 006, before using these request-coordination features.
 
 ### 5. Import the Library Dataset
 

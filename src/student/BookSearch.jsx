@@ -7,6 +7,7 @@ import {
   Filter,
   MapPin,
   Navigation,
+  RefreshCw,
   Search,
   Send,
 } from 'lucide-react';
@@ -55,6 +56,8 @@ export function BookSearch() {
     selectBook,
     raiseBookRequest,
     hasPendingRequest,
+    getActiveRequest,
+    hasActiveLoan,
   } = useSelectedBook();
 
   const [query, setQuery] = useState(searchParams.get('q') || '');
@@ -362,6 +365,17 @@ export function BookSearch() {
                   : 'No matching books found for current filters'
           }
           icon={BookOpen}
+          action={
+            <Button
+              variant="outline"
+              size="sm"
+              icon={RefreshCw}
+              onClick={refreshBooks}
+              disabled={catalogLoading}
+            >
+              {catalogLoading ? 'Refreshing…' : 'Refresh'}
+            </Button>
+          }
         />
         <CardContent className={filteredBooks.length === 0 ? 'p-0' : 'p-5'}>
           {filteredBooks.length === 0 ? (
@@ -409,6 +423,8 @@ export function BookSearch() {
                 const isUnavailable = book.availableCopies === 0;
                 const dueStatus = null;
                 const alreadyRequested = hasPendingRequest(book);
+                const activeRequest = getActiveRequest(book);
+                const alreadyBorrowed = hasActiveLoan(book);
 
                 return (
                   <div
@@ -590,10 +606,12 @@ export function BookSearch() {
                       )}
 
                       {isIssued &&
-                        (alreadyRequested ? (
+                        (alreadyBorrowed ? (
+                          <Badge variant="neutral">Already borrowed</Badge>
+                        ) : alreadyRequested ? (
                           <Badge variant="teal">
                             <CheckCircle2 className="h-3 w-3" />
-                            Requested
+                            {activeRequest?.status || 'Requested'}
                           </Badge>
                         ) : (
                           <Button
@@ -602,7 +620,7 @@ export function BookSearch() {
                             icon={Send}
                             onClick={(e) => handleOpenRequestModal(e, book)}
                           >
-                            Raise Request
+                            Request This Book
                           </Button>
                         ))}
 

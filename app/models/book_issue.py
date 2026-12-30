@@ -4,10 +4,19 @@ Each row records one student's loan of one physical book copy. Keeping each
 loan as a separate row preserves the borrowing history when a copy is reused.
 """
 
-from datetime import date
+from datetime import date, datetime
 from typing import Optional
 
-from sqlalchemy import CheckConstraint, Date, ForeignKey, Integer, String, text
+from sqlalchemy import (
+    CheckConstraint,
+    Date,
+    DateTime,
+    ForeignKey,
+    Integer,
+    String,
+    func,
+    text,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
@@ -57,6 +66,13 @@ class BookIssue(Base):
 
     # Leave this empty until the copy is returned.
     return_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+
+    return_intent_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime, nullable=True
+    )
+    return_intent_message: Mapped[Optional[str]] = mapped_column(
+        String(500), nullable=True
+    )
 
     # New borrowing transactions start with the Issued status.
     status: Mapped[str] = mapped_column(
